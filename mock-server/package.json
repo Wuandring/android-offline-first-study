@@ -1,0 +1,10 @@
+{
+  "name": "offline-first-mock-server",
+  "version": "1.0.0",
+  "description": "Zero-dependency Mock Server & Control Panel for Android Offline-First Demo",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test server.test.js"
+  }
+}

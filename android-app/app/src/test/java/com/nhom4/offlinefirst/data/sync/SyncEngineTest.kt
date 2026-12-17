@@ -1,0 +1,224 @@
+package com.nhom4.offlinefirst.data.sync
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.nhom4.offlinefirst.data.local.AppDatabase
+import com.nhom4.offlinefirst.data.local.entity.OutboxOpType
+import com.nhom4.offlinefirst.data.local.entity.OutboxOperationEntity
+import com.nhom4.offlinefirst.data.local.entity.TaskEntity
+import com.nhom4.offlinefirst.data.remote.dto.TaskDto
+import com.nhom4.offlinefirst.domain.model.SyncStatus
+import com.nhom4.offlinefirst.domain.model.TaskPriority
+import com.nhom4.offlinefirst.fakes.FakeTaskApiService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.IOException
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SyncEngineTest {
+
+    private lateinit var db: AppDatabase
+    private lateinit var fakeApi: FakeTaskApiService
+    private lateinit var syncEngine: SyncEngine
+
+    @Before
+    fun setup() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        fakeApi = FakeTaskApiService(json)
+        syncEngine = SyncEngine(db, db.taskDao(), db.outboxDao(), fakeApi, json)
+    }
+
+    @After
+    fun teardown() {
+        db.close()
+    }
+
+    @Test
+    fun `sync pushes CREATE outbox and updates local status to SYNCED`() = runTest {
+        val task = TaskEntity(
+            id = "t-1",
+            title = "Offline Task",
+            description = "Created offline",
+            priority = TaskPriority.HIGH,
+            isCompleted = false,
+            version = 0,
+            updatedAt = 100L,
+            syncStatus = SyncStatus.PENDING_CREATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(task, OutboxOpType.CREATE)
+
+        val result = syncEngine.sync()
+
+        assertTrue(result is SyncResult.Success)
+        val synced = db.taskDao().getById("t-1")
+        assertNotNull(synced)
+        assertEquals(SyncStatus.SYNCED, synced?.syncStatus)
+        assertEquals(1, synced?.version)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
+    }
+
+    @Test
+    fun `sync marks CONFLICT on HTTP 409 and removes conflicting outbox operation`() = runTest {
+        fakeApi.remoteTasks["t-2"] = TaskDto(
+            id = "t-2",
+            title = "Server Title v2",
+            description = "Server Desc",
+            priority = "HIGH",
+            version = 2,
+            updatedAt = 200L,
+        )
+        val staleLocal = TaskEntity(
+            id = "t-2",
+            title = "Local Title v1",
+            description = "Edited offline",
+            priority = TaskPriority.MEDIUM,
+            isCompleted = false,
+            version = 1,
+            updatedAt = 150L,
+            syncStatus = SyncStatus.PENDING_UPDATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(staleLocal, OutboxOpType.UPDATE)
+
+        val result = syncEngine.sync()
+
+        assertEquals(SyncResult.Success(pushedCount = 1, conflictCount = 1), result)
+        val conflicted = db.taskDao().getById("t-2")
+        assertEquals(SyncStatus.CONFLICT, conflicted?.syncStatus)
+        assertEquals("Server Title v2", conflicted?.conflictServerTitle)
+        assertEquals(2, conflicted?.conflictServerVersion)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
+    }
+
+    @Test
+    fun `pull remote updates SYNCED rows but preserves PENDING_UPDATE local edits`() = runTest {
+        fakeApi.remoteTasks["t-synced"] = TaskDto(
+            id = "t-synced",
+            title = "Remote Updated",
+            version = 3,
+            updatedAt = 300L,
+        )
+        fakeApi.remoteTasks["t-pending"] = TaskDto(
+            id = "t-pending",
+            title = "Stale Remote",
+            version = 2,
+            updatedAt = 300L,
+        )
+        db.taskDao().upsert(
+            TaskEntity(
+                id = "t-synced",
+                title = "Old Local",
+                description = "",
+                priority = TaskPriority.LOW,
+                isCompleted = false,
+                version = 1,
+                updatedAt = 100L,
+                syncStatus = SyncStatus.SYNCED,
+            )
+        )
+        db.taskDao().upsert(
+            TaskEntity(
+                id = "t-pending",
+                title = "Keep My Local Edit",
+                description = "",
+                priority = TaskPriority.HIGH,
+                isCompleted = false,
+                version = 1,
+                updatedAt = 400L,
+                syncStatus = SyncStatus.PENDING_UPDATE,
+            )
+        )
+
+        syncEngine.sync()
+
+        assertEquals("Remote Updated", db.taskDao().getById("t-synced")?.title)
+        assertEquals("Keep My Local Edit", db.taskDao().getById("t-pending")?.title)
+    }
+
+    @Test
+    fun `concurrent sync calls are serialized by Mutex without duplicate pushes`() = runTest {
+        fakeApi.artificialDelayMs = 50L
+        db.taskDao().saveLocalMutationAndEnqueue(
+            TaskEntity(
+                id = "t-mutex",
+                title = "Mutex Test",
+                description = "",
+                priority = TaskPriority.MEDIUM,
+                isCompleted = false,
+                version = 0,
+                updatedAt = 100L,
+                syncStatus = SyncStatus.PENDING_CREATE,
+            ),
+            OutboxOpType.CREATE,
+        )
+
+        val results = listOf(
+            async { syncEngine.sync() },
+            async { syncEngine.sync() },
+        ).awaitAll()
+
+        assertTrue(results.all { it is SyncResult.Success })
+        assertEquals(1, fakeApi.createCalls)
+    }
+
+    @Test
+    fun `IOException returns RetryableFailure and increments retryCount`() = runTest {
+        db.taskDao().saveLocalMutationAndEnqueue(
+            TaskEntity(
+                id = "t-fail",
+                title = "Will Retry",
+                description = "",
+                priority = TaskPriority.LOW,
+                isCompleted = false,
+                version = 0,
+                updatedAt = 100L,
+                syncStatus = SyncStatus.PENDING_CREATE,
+            ),
+            OutboxOpType.CREATE,
+        )
+        fakeApi.nextIOException = IOException("Connection reset")
+
+        val result = syncEngine.sync()
+
+        assertTrue(result is SyncResult.RetryableFailure)
+        val pendingOps = db.outboxDao().getAllPendingOrdered()
+        assertEquals(1, pendingOps.size)
+        assertEquals(1, pendingOps.first().retryCount)
+        assertNull(db.taskDao().getById("t-fail")?.lastSyncError)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun `CancellationException is rethrown and never swallowed`() = runTest {
+        val cancellingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+            override suspend fun getTasks(): com.nhom4.offlinefirst.data.remote.dto.TaskListResponseDto {
+                throw CancellationException("Cancelled mid-sync")
+            }
+        }
+        val engine = SyncEngine(
+            db,
+            db.taskDao(),
+            db.outboxDao(),
+            cancellingApi,
+            Json { ignoreUnknownKeys = true },
+        )
+        engine.sync()
+    }
+}

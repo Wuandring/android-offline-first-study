@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline-First Sync Control Panel — Nhóm 4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --ink: #0F172A;
+      --muted: #475569;
+      --teal: #0F766E;
+      --teal-soft: #CCFBF1;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --crimson: #DC2626;
+      --crimson-soft: #FEE2E2;
+      --emerald: #059669;
+      --emerald-soft: #D1FAE5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: #F1F5F9; }
+    button.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+    }
+    button.primary:hover { background: #115E59; }
+    button.warning {
+      background: var(--amber-soft);
+      border-color: #FCD34D;
+      color: #92400E;
+    }
+    button.danger {
+      background: var(--crimson-soft);
+      border-color: #FCA5A5;
+      color: #991B1B;
+    }
+    button.active {
+      outline: 2px solid var(--teal);
+      outline-offset: 1px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .fault-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      align-items: center;
+    }
+    .fault-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .task-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #FCFDFE;
+    }
+    .task-card.deleted {
+      opacity: 0.55;
+      background: #F1F5F9;
+    }
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .task-top button {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .task-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin: 0 0 4px;
+    }
+    .task-desc {
+      margin: 0 0 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .pill-version { background: var(--teal-soft); color: var(--teal); }
+    .pill-done { background: var(--emerald-soft); color: var(--emerald); }
+    .pill-deleted { background: var(--crimson-soft); color: var(--crimson); }
+    .pill-prio { background: #E2E8F0; color: #334155; }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+    .log-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      background: #F8FAFC;
+    }
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .status-2xx { color: var(--emerald); }
+    .status-409 { color: var(--amber); }
+    .status-5xx { color: var(--crimson); }
+    .empty {
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 24px 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Offline-First Sync Control Panel</h1>
+        <p class="subtitle">Mock Backend cho Android Demo &bull; Emulator URL: <code>http://10.0.2.2:3000/</code></p>
+      </div>
+      <div class="controls">
+        <button class="danger" onclick="resetServer()">Reset dữ liệu mẫu</button>
+      </div>
+    </header>
+
+    <section class="fault-bar">
+      <span class="fault-label">Giả lập mạng & lỗi Server (/api/tasks*):</span>
+      <button id="mode-normal" onclick="setFault(0, 'NONE')">Bình thường (0ms)</button>
+      <button id="mode-slow" onclick="setFault(1500, 'NONE')">Mạng chậm (1.5s)</button>
+      <button id="mode-500" onclick="setFault(0, 'HTTP_500')">Lỗi HTTP 500</button>
+      <button id="mode-flaky" onclick="setFault(400, 'FLAKY_50')">Chập chờn 50% (503)</button>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Dữ liệu trên Server</h2>
+          <span class="mono" id="task-count" style="font-size: 0.82rem; color: var(--muted);"></span>
+        </div>
+        <div id="task-list" class="task-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">HTTP Request Log (Live)</h2>
+          <span class="mono" style="font-size: 0.78rem; color: var(--muted);">Tự làm mới 1.5s</span>
+        </div>
+        <div id="log-list" class="log-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    async function fetchState() {
+      try {
+        const res = await fetch('/api/admin/state');
+        const data = await res.json();
+        render(data);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function setFault(latencyMs, failureMode) {
+      await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ latencyMs, failureMode }),
+      });
+      await fetchState();
+    }
+
+    async function simulateServerEdit(id) {
+      await fetch('/api/admin/server-edit/' + encodeURIComponent(id), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      await fetchState();
+    }
+
+    async function resetServer() {
+      await fetch('/api/admin/reset', { method: 'POST' });
+      await fetchState();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function render(data) {
+      const { tasks, config, logs } = data;
+      document.getElementById('mode-normal').classList.toggle('active', config.failureMode === 'NONE' && config.latencyMs === 0);
+      document.getElementById('mode-slow').classList.toggle('active', config.failureMode === 'NONE' && config.latencyMs > 0);
+      document.getElementById('mode-500').classList.toggle('active', config.failureMode === 'HTTP_500');
+      document.getElementById('mode-flaky').classList.toggle('active', config.failureMode === 'FLAKY_50');
+
+      const activeCount = tasks.filter(t => !t.isDeleted).length;
+      document.getElementById('task-count').textContent = `${activeCount} active / ${tasks.length} total`;
+
+      const taskListEl = document.getElementById('task-list');
+      taskListEl.innerHTML = tasks.map(t => `
+        <div class="task-card ${t.isDeleted ? 'deleted' : ''}">
+          <div class="task-top">
+            <div>
+              <p class="task-title">${escapeHtml(t.title)}</p>
+              <p class="task-desc">${escapeHtml(t.description || '—')}</p>
+            </div>
+            ${!t.isDeleted ? `<button class="warning" onclick="simulateServerEdit('${escapeHtml(t.id)}')">Sửa trên Server (Tạo Conflict)</button>` : ''}
+          </div>
+          <div class="meta-row">
+            <span class="pill pill-version mono">v${t.version}</span>
+            <span class="pill pill-prio">${escapeHtml(t.priority)}</span>
+            ${t.isCompleted ? '<span class="pill pill-done">Hoàn thành</span>' : ''}
+            ${t.isDeleted ? '<span class="pill pill-deleted">Tombstone (Đã xóa)</span>' : ''}
+            <span class="mono" style="font-size: 0.72rem; color: var(--muted);">${escapeHtml(t.id)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      const logListEl = document.getElementById('log-list');
+      if (!logs.length) {
+        logListEl.innerHTML = '<div class="empty">Chưa có request nào. Hãy đồng bộ từ Android App!</div>';
+      } else {
+        logListEl.innerHTML = logs.map(l => {
+          const cls = l.statusCode >= 500 ? 'status-5xx' : (l.statusCode === 409 ? 'status-409' : 'status-2xx');
+          const time = l.timestamp.slice(11, 19);
+          return `
+            <div class="log-item">
+              <div class="log-head mono">
+                <span>${escapeHtml(l.method)} ${escapeHtml(l.path)}</span>
+                <span class="${cls}">${l.statusCode}</span>
+              </div>
+              <div style="color: var(--muted); margin-top: 2px;">
+                <span class="mono">${time}</span> &mdash; ${escapeHtml(l.note)}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    fetchState();
+    setInterval(fetchState, 1500);
+  </script>
+</body>
+</html>
