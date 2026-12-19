@@ -100,7 +100,7 @@ class SyncEngineTest {
 
         val result = syncEngine.sync()
 
-        assertEquals(SyncResult.Success(pushedCount = 1, conflictCount = 1), result)
+        assertEquals(SyncResult.Success(pushedCount = 0, conflictCount = 1), result)
         val conflicted = db.taskDao().getById("t-2")
         assertEquals(SyncStatus.CONFLICT, conflicted?.syncStatus)
         assertEquals("Server Title v2", conflicted?.conflictServerTitle)
@@ -203,6 +203,152 @@ class SyncEngineTest {
         assertEquals(1, pendingOps.size)
         assertEquals(1, pendingOps.first().retryCount)
         assertNull(db.taskDao().getById("t-fail")?.lastSyncError)
+    }
+
+    @Test
+    fun `mid-flight edit during CREATE push is preserved and queued as UPDATE with server version`() = runTest {
+        val original = TaskEntity(
+            id = "t-race-create",
+            title = "Initial Offline",
+            description = "v0",
+            priority = TaskPriority.MEDIUM,
+            isCompleted = false,
+            version = 0,
+            updatedAt = 100L,
+            syncStatus = SyncStatus.PENDING_CREATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(original, OutboxOpType.CREATE)
+
+        val racingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+            override suspend fun createTask(
+                request: com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
+            ): TaskDto {
+                val created = fakeApi.createTask(request)
+                // User edits the task while POST is in flight
+                db.taskDao().saveLocalMutationAndEnqueue(
+                    original.copy(title = "Edited Mid-Flight", updatedAt = 200L),
+                    OutboxOpType.UPDATE,
+                )
+                return created
+            }
+        }
+        val engine = SyncEngine(
+            db,
+            db.taskDao(),
+            db.outboxDao(),
+            racingApi,
+            Json { ignoreUnknownKeys = true; encodeDefaults = true },
+        )
+
+        val result = engine.sync()
+
+        assertTrue(result is SyncResult.Success)
+        val local = db.taskDao().getById("t-race-create")
+        assertEquals("Edited Mid-Flight", local?.title)
+        assertEquals(1, local?.version)
+        assertEquals(SyncStatus.PENDING_UPDATE, local?.syncStatus)
+        val pendingOps = db.outboxDao().getAllPendingOrdered()
+        assertEquals(1, pendingOps.size)
+        assertEquals(OutboxOpType.UPDATE, pendingOps.first().opType)
+    }
+
+    @Test
+    fun `mid-flight delete during CREATE push queues tombstone DELETE to avoid zombie task`() = runTest {
+        val original = TaskEntity(
+            id = "t-race-delete",
+            title = "Created Then Deleted",
+            description = "",
+            priority = TaskPriority.LOW,
+            isCompleted = false,
+            version = 0,
+            updatedAt = 100L,
+            syncStatus = SyncStatus.PENDING_CREATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(original, OutboxOpType.CREATE)
+
+        val racingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+            override suspend fun createTask(
+                request: com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
+            ): TaskDto {
+                val created = fakeApi.createTask(request)
+                // User deletes the PENDING_CREATE task while POST is in flight
+                db.taskDao().saveLocalMutationAndEnqueue(
+                    original.copy(isDeleted = true, updatedAt = 200L),
+                    OutboxOpType.DELETE,
+                )
+                return created
+            }
+        }
+        val engine = SyncEngine(
+            db,
+            db.taskDao(),
+            db.outboxDao(),
+            racingApi,
+            Json { ignoreUnknownKeys = true; encodeDefaults = true },
+        )
+
+        engine.sync()
+
+        val local = db.taskDao().getById("t-race-delete")
+        assertNotNull(local)
+        assertEquals(true, local?.isDeleted)
+        assertEquals(SyncStatus.PENDING_DELETE, local?.syncStatus)
+        val pendingOps = db.outboxDao().getAllPendingOrdered()
+        assertEquals(1, pendingOps.size)
+        assertEquals(OutboxOpType.DELETE, pendingOps.first().opType)
+    }
+
+    @Test
+    fun `mid-flight edit during UPDATE push is preserved with updated server version`() = runTest {
+        fakeApi.remoteTasks["t-race-update"] = TaskDto(
+            id = "t-race-update",
+            title = "Server v1",
+            version = 1,
+            updatedAt = 100L,
+        )
+        val firstEdit = TaskEntity(
+            id = "t-race-update",
+            title = "Local Edit 1",
+            description = "",
+            priority = TaskPriority.MEDIUM,
+            isCompleted = false,
+            version = 1,
+            updatedAt = 150L,
+            syncStatus = SyncStatus.PENDING_UPDATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(firstEdit, OutboxOpType.UPDATE)
+
+        val racingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+            override suspend fun updateTask(
+                id: String,
+                request: com.nhom4.offlinefirst.data.remote.dto.UpdateTaskRequestDto
+            ): TaskDto {
+                val updated = fakeApi.updateTask(id, request)
+                // User makes another edit while PUT is in flight
+                db.taskDao().saveLocalMutationAndEnqueue(
+                    firstEdit.copy(title = "Local Edit 2", updatedAt = 250L),
+                    OutboxOpType.UPDATE,
+                )
+                return updated
+            }
+        }
+        val engine = SyncEngine(
+            db,
+            db.taskDao(),
+            db.outboxDao(),
+            racingApi,
+            Json { ignoreUnknownKeys = true; encodeDefaults = true },
+        )
+
+        engine.sync()
+
+        val local = db.taskDao().getById("t-race-update")
+        assertEquals("Local Edit 2", local?.title)
+        assertEquals(2, local?.version)
+        assertEquals(SyncStatus.PENDING_UPDATE, local?.syncStatus)
+        val pendingOps = db.outboxDao().getAllPendingOrdered()
+        assertEquals(1, pendingOps.size)
+        assertEquals(OutboxOpType.UPDATE, pendingOps.first().opType)
     }
 
     @Test(expected = CancellationException::class)

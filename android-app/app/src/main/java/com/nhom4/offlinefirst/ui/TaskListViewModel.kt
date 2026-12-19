@@ -39,8 +39,10 @@ class TaskListViewModel @Inject constructor(
     private val simulationController: NetworkSimulationController,
 ) : ViewModel() {
 
+    // #region saved-state-handle
     private val searchQuery = savedStateHandle.getStateFlow(KEY_QUERY, "")
     private val selectedFilter = savedStateHandle.getStateFlow(KEY_FILTER, TaskFilter.ALL)
+    // #endregion saved-state-handle
 
     private val _events = Channel<TaskUiEvent>(Channel.BUFFERED)
     val events: Flow<TaskUiEvent> = _events.receiveAsFlow()

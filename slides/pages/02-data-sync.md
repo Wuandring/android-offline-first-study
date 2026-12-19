@@ -121,7 +121,7 @@ Giải thích cấu trúc OutboxOperationEntity và quy tắc coalescing giúp t
 
 ---
 
-# Pha 1: Optimistic Write &amp; Push Outbox (FIFO + Mutex)
+# Pha 1: Optimistic Write & Push Outbox (FIFO + Mutex)
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 18, 'rankSpacing': 36, 'padding': 8}}}%%

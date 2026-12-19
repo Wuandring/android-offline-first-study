@@ -35,7 +35,7 @@ Nhấn mạnh sự khác biệt giữa "cache HTTP cho có" và "Offline-First t
 
 ```mermaid
 flowchart LR
-    UI["UI Layer<br/>(Compose + CollectWithLifecycle)"] -->|"User Actions"| VM["TaskListViewModel<br/>(UDF + SavedStateHandle)"]
+    UI["UI Layer<br/>(Compose + collectAsStateWithLifecycle)"] -->|"User Actions"| VM["TaskListViewModel<br/>(UDF + SavedStateHandle)"]
     VM -->|"Observe Flow"| UC["Domain UseCases<br/>(ObserveTasks / ResolveConflict)"]
     UC -->|"Interface"| REPO["OfflineFirstTaskRepository<br/>(SSOT Coordinator)"]
     REPO -->|"Reactive Flow / @Transaction"| ROOM[("Room DB<br/>tasks + outbox_operations")]
@@ -139,11 +139,7 @@ Code bên phải là code thật từ file TaskListUiState.kt trong demo app. Nh
 </div>
 </div>
 
-```kotlin
-// Trích từ TaskListViewModel.kt — tự động sống sót qua Process Death
-private val searchQuery = savedStateHandle.getStateFlow(KEY_QUERY, "")
-private val selectedFilter = savedStateHandle.getStateFlow(KEY_FILTER, TaskFilter.ALL)
-```
+<<< @/snippets/TaskListViewModel.kt#saved-state-handle
 
 <!--
 Phân biệt cho giảng viên: Xoay màn hình thì ViewModel sống sót; Process Death thì ViewModel chết, chỉ SavedStateHandle và Room/WorkManager là còn tồn tại.

@@ -8,6 +8,7 @@ import com.nhom4.offlinefirst.data.local.dao.OutboxDao
 import com.nhom4.offlinefirst.data.local.dao.TaskDao
 import com.nhom4.offlinefirst.data.local.entity.OutboxOpType
 import com.nhom4.offlinefirst.data.local.entity.OutboxOperationEntity
+import com.nhom4.offlinefirst.data.local.entity.TaskEntity
 import com.nhom4.offlinefirst.data.remote.TaskApiService
 import com.nhom4.offlinefirst.data.remote.dto.ConflictErrorDto
 import com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
@@ -55,8 +56,7 @@ class SyncEngine @Inject constructor(
         var pushed = 0; var conflicts = 0
         try {
             for (op in outboxDao.getAllPendingOrdered()) {
-                if (pushOperation(op) == PushOutcome.CONFLICT) conflicts++
-                pushed++
+                if (pushOperation(op) == PushOutcome.CONFLICT) conflicts++ else pushed++
             }
             pullRemoteAndMerge()
             _progressState.value = SyncProgressState(
@@ -100,8 +100,43 @@ class SyncEngine @Inject constructor(
                         )
                     )
                     db.withTransaction {
-                        taskDao.upsert(remote.toSyncedEntity())
-                        outboxDao.deleteById(op.opId)
+                        val current = taskDao.getById(localTask.id)
+                        when {
+                            current == null -> {
+                                taskDao.upsert(
+                                    remote.toSyncedEntity().copy(
+                                        isDeleted = true,
+                                        syncStatus = SyncStatus.PENDING_DELETE,
+                                    )
+                                )
+                                outboxDao.deleteById(op.opId)
+                                taskDao.insertOutboxOp(
+                                    OutboxOperationEntity(taskId = localTask.id, opType = OutboxOpType.DELETE)
+                                )
+                            }
+                            !current.hasLocalMutationSince(localTask) -> {
+                                taskDao.upsert(remote.toSyncedEntity())
+                                outboxDao.deleteById(op.opId)
+                            }
+                            current.isDeleted -> {
+                                taskDao.upsert(
+                                    current.copy(version = remote.version, syncStatus = SyncStatus.PENDING_DELETE)
+                                )
+                                outboxDao.deleteById(op.opId)
+                                taskDao.insertOutboxOp(
+                                    OutboxOperationEntity(taskId = current.id, opType = OutboxOpType.DELETE)
+                                )
+                            }
+                            else -> {
+                                taskDao.upsert(
+                                    current.copy(version = remote.version, syncStatus = SyncStatus.PENDING_UPDATE)
+                                )
+                                outboxDao.deleteById(op.opId)
+                                taskDao.insertOutboxOp(
+                                    OutboxOperationEntity(taskId = current.id, opType = OutboxOpType.UPDATE)
+                                )
+                            }
+                        }
                     }
                 }
                 OutboxOpType.UPDATE -> {
@@ -117,14 +152,27 @@ class SyncEngine @Inject constructor(
                         ),
                     )
                     db.withTransaction {
-                        taskDao.upsert(remote.toSyncedEntity())
-                        outboxDao.deleteById(op.opId)
+                        val current = taskDao.getById(localTask.id)
+                        when {
+                            current == null -> outboxDao.deleteById(op.opId)
+                            !current.hasLocalMutationSince(localTask) -> {
+                                taskDao.upsert(remote.toSyncedEntity())
+                                outboxDao.deleteById(op.opId)
+                            }
+                            else -> {
+                                taskDao.upsert(current.copy(version = remote.version))
+                                outboxDao.deleteById(op.opId)
+                            }
+                        }
                     }
                 }
                 OutboxOpType.DELETE -> {
                     api.deleteTask(localTask.id)
                     db.withTransaction {
-                        taskDao.deleteHardById(localTask.id)
+                        val current = taskDao.getById(localTask.id)
+                        if (current == null || current.isDeleted) {
+                            taskDao.deleteHardById(localTask.id)
+                        }
                         outboxDao.deleteById(op.opId)
                     }
                 }
@@ -144,6 +192,14 @@ class SyncEngine @Inject constructor(
             throw e
         }
     }
+
+    private fun TaskEntity.hasLocalMutationSince(snapshot: TaskEntity): Boolean =
+        title != snapshot.title ||
+            description != snapshot.description ||
+            priority != snapshot.priority ||
+            isCompleted != snapshot.isCompleted ||
+            isDeleted != snapshot.isDeleted ||
+            updatedAt != snapshot.updatedAt
 
     // #region sync-conflict-handling
     private suspend fun handleVersionConflict(op: OutboxOperationEntity, error: HttpException) {

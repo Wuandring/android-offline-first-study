@@ -46,9 +46,9 @@ Mở sẵn trình duyệt tại http://localhost:3000 song song với Android Em
 | :-: | :--- | :--- | :--- |
 | **1** | **Offline Read (SSOT)** | Bật Wifi/Offline toggle hoặc tắt mạng, tắt mở lại app | Dữ liệu vẫn tải đầy đủ từ Room ngay lập tức |
 | **2** | **Optimistic UI + Outbox** | Đang Offline: thêm mới &amp; sửa 1 task | UI hiện ngay với badge <span class="bp-badge bp-badge-pending">Chờ đồng bộ</span>; tạo rồi xóa ngay không tốn API |
-| **3** | **WorkManager bền bỉ** | Đang có task chờ sync &rarr; **Kill hẳn app** &rarr; Bật lại mạng | Xem Live Log trên `localhost:3000` thấy `POST/PUT` vẫn tự chạy dù app đang tắt |
+| **3** | **WorkManager bền bỉ** | Tắt mạng thật trên Emulator, tạo/sửa task &rarr; **Kill hẳn app** &rarr; Bật lại mạng | Xem Live Log trên `localhost:3000` thấy `POST/PUT` vẫn tự chạy dù app đang tắt *(không dùng nút Sim Offline)* |
 | **4** | **Conflict Resolution (409)** | Trên Web bấm *"Sửa trên Server"*; trên App sửa cùng task khi Offline &rarr; Bật mạng | Server trả `409`; App hiện badge <span class="bp-badge bp-badge-conflict">Xung đột</span> và hộp thoại chọn Keep Local / Keep Server / Merge |
-| **5** | **Reactive Flow &amp; Fault** | Gõ tìm kiếm nhanh; bật chế độ *"Lỗi HTTP 500"* trên Web | `debounce(300ms)` chỉ query 1 lần; Worker tự retry theo Exponential Backoff |
+| **5** | **Reactive Flow &amp; Fault** | Gõ tìm kiếm nhanh; bật chế độ *"Lỗi HTTP 500"* trên Web | `debounce(300ms)` chỉ query **Room local** 1 lần *(không gửi request search lên server)*; Worker tự retry theo Exponential Backoff |
 
 <!--
 Mỗi thành viên nên tập duyệt trước 5 kịch bản này (đặc biệt kịch bản 3 và 4 vì đây là 2 điểm sáng kỹ thuật lớn nhất của hệ thống).

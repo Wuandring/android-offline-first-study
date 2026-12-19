@@ -154,7 +154,7 @@ Code thực tế từ TaskListViewModel.kt. Giải thích cách flatMapLatest t�
 <div class="grid grid-cols-2 gap-4 items-start">
 <div>
   <h2>1. Retry có chọn lọc (Exponential Backoff)</h2>
-  <p class="text-xs text-slate-600 mb-1.5">Chỉ retry lỗi mạng/5xx; không retry 4xx hay <code>CancellationException</code>.</p>
+  <p class="text-xs text-slate-600 mb-1.5">Chỉ retry lỗi mạng/5xx; không retry 4xx hay <code>CancellationException</code>. <code>retryWithExponentialBackoff</code> dùng trong <code>SyncEngine</code>; <code>Flow.retryWithBackoff</code> là helper mẫu cho stream.</p>
 
 <<< @/snippets/RetryPolicy.kt#exponential-backoff
 

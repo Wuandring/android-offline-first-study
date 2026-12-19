@@ -102,7 +102,7 @@ Giải thích sự khác nhau giữa KEEP, REPLACE và APPEND_OR_REPLACE trong W
 | :--- | :--- | :--- |
 | **User tắt app ngay sau khi sửa offline** | Coroutine bị hủy, dữ liệu kẹt mãi ở máy | Lưu `@Transaction` vào Outbox + `WorkManager` tiếp quản khi có mạng |
 | **Rớt mạng giữa lúc đang Push Outbox** | Mất thứ tự hoặc tạo trùng bản ghi | `CREATE` gửi **client UUID idempotent**, `SyncWorker` trả `Result.retry()` |
-| **Đang sync mà user tiếp tục sửa bản ghi đó** | Pull về ghi đè mất phần user vừa sửa | `pullRemoteAndMerge()` **chỉ ghi đè các dòng có `syncStatus == SYNCED`** |
+| **Đang sync mà user tiếp tục sửa bản ghi đó** | Ghi đè mất phần user vừa sửa ở bước Push hoặc Pull | `pushOperation()` đối chiếu snapshot trước khi commit &amp; `pullRemoteAndMerge()` chỉ ghi đè dòng `SYNCED` |
 | **Nhiều nguồn cùng gọi Sync một lúc** | Race condition, double-push lên server | `syncMutex.withLock` tuần tự hóa toàn bộ chu kỳ Push &rarr; Pull |
 | **Xoay màn hình / Process Death** | Mất từ khóa tìm kiếm, reload DB, lặp Snackbar | `WhileSubscribed(5_000)` + `SavedStateHandle` + `Channel` Event |
 
