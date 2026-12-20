@@ -17,12 +17,12 @@ interface SyncScheduler {
     fun schedulePeriodicSync()
 }
 
-// #region sync-scheduler
 @Singleton
 class WorkManagerSyncScheduler @Inject constructor(
     private val workManager: WorkManager,
 ) : SyncScheduler {
 
+    // #region sync-scheduler
     private val connectedConstraints = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
         .build()
@@ -52,10 +52,10 @@ class WorkManagerSyncScheduler @Inject constructor(
             request,
         )
     }
+    // #endregion sync-scheduler
 
     companion object {
         const val UNIQUE_IMMEDIATE_SYNC = "offline_first_immediate_sync"
         const val UNIQUE_PERIODIC_SYNC = "offline_first_periodic_sync"
     }
 }
-// #endregion sync-scheduler
