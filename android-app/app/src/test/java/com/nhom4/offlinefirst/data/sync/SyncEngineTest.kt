@@ -5,8 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.nhom4.offlinefirst.data.local.AppDatabase
 import com.nhom4.offlinefirst.data.local.entity.OutboxOpType
-import com.nhom4.offlinefirst.data.local.entity.OutboxOperationEntity
 import com.nhom4.offlinefirst.data.local.entity.TaskEntity
+import com.nhom4.offlinefirst.data.remote.TaskApiService
+import com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
 import com.nhom4.offlinefirst.data.remote.dto.TaskDto
 import com.nhom4.offlinefirst.domain.model.SyncStatus
 import com.nhom4.offlinefirst.domain.model.TaskPriority
@@ -18,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -219,9 +221,9 @@ class SyncEngineTest {
         )
         db.taskDao().saveLocalMutationAndEnqueue(original, OutboxOpType.CREATE)
 
-        val racingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+        val racingApi = object : TaskApiService by fakeApi {
             override suspend fun createTask(
-                request: com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
+                request: CreateTaskRequestDto
             ): TaskDto {
                 val created = fakeApi.createTask(request)
                 // User edits the task while POST is in flight
@@ -266,9 +268,9 @@ class SyncEngineTest {
         )
         db.taskDao().saveLocalMutationAndEnqueue(original, OutboxOpType.CREATE)
 
-        val racingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+        val racingApi = object : TaskApiService by fakeApi {
             override suspend fun createTask(
-                request: com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
+                request: CreateTaskRequestDto
             ): TaskDto {
                 val created = fakeApi.createTask(request)
                 // User deletes the PENDING_CREATE task while POST is in flight
@@ -318,7 +320,7 @@ class SyncEngineTest {
         )
         db.taskDao().saveLocalMutationAndEnqueue(firstEdit, OutboxOpType.UPDATE)
 
-        val racingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+        val racingApi = object : TaskApiService by fakeApi {
             override suspend fun updateTask(
                 id: String,
                 request: com.nhom4.offlinefirst.data.remote.dto.UpdateTaskRequestDto
@@ -351,9 +353,46 @@ class SyncEngineTest {
         assertEquals(OutboxOpType.UPDATE, pendingOps.first().opType)
     }
 
+    @Test
+    fun `cancellation after server CREATE preserves the operation and replay is idempotent`() = runTest {
+        val task = TaskEntity(
+            id = "lost-response",
+            title = "Offline task",
+            description = "",
+            priority = TaskPriority.MEDIUM,
+            isCompleted = false,
+            version = 0,
+            updatedAt = 100L,
+            syncStatus = SyncStatus.PENDING_CREATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(task, OutboxOpType.CREATE)
+        val pending = db.outboxDao().getAllPendingOrdered().single()
+        val cancellation = CancellationException("Worker stopped before receiving the response")
+        val interruptedApi = object : TaskApiService by fakeApi {
+            override suspend fun createTask(request: CreateTaskRequestDto): TaskDto {
+                val result = fakeApi.createTask(request)
+                if (fakeApi.createCalls == 1) throw cancellation
+                return result
+            }
+        }
+        val engine = SyncEngine(db, db.taskDao(), db.outboxDao(), interruptedApi, Json)
+
+        val error = runCatching { engine.sync() }.exceptionOrNull()
+        assertEquals(cancellation, error)
+        assertFalse(engine.progressState.value.isSyncing)
+        assertEquals(pending, db.outboxDao().getAllPendingOrdered().single())
+        assertEquals(task, db.taskDao().getById(task.id))
+
+        assertTrue(engine.sync() is SyncResult.Success)
+        assertEquals(2, fakeApi.createCalls)
+        assertEquals(setOf(task.id), fakeApi.remoteTasks.keys)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
+        assertEquals(SyncStatus.SYNCED, db.taskDao().getById(task.id)?.syncStatus)
+    }
+
     @Test(expected = CancellationException::class)
     fun `CancellationException is rethrown and never swallowed`() = runTest {
-        val cancellingApi = object : com.nhom4.offlinefirst.data.remote.TaskApiService by fakeApi {
+        val cancellingApi = object : TaskApiService by fakeApi {
             override suspend fun getTasks(): com.nhom4.offlinefirst.data.remote.dto.TaskListResponseDto {
                 throw CancellationException("Cancelled mid-sync")
             }
