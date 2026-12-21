@@ -53,6 +53,12 @@ interface TaskDao {
     @Query("SELECT EXISTS(SELECT 1 FROM outbox_operations WHERE taskId = :taskId AND opType = 'CREATE')")
     suspend fun hasPendingCreate(taskId: String): Boolean
 
+    @Query(
+        "SELECT * FROM outbox_operations WHERE taskId = :taskId AND opType = 'UPDATE' " +
+            "ORDER BY createdAt DESC, opId DESC LIMIT 1"
+    )
+    suspend fun getPendingUpdate(taskId: String): OutboxOperationEntity?
+
     // #region dao-transaction
     @Transaction
     suspend fun saveLocalMutationAndEnqueue(
@@ -60,6 +66,11 @@ interface TaskDao {
         opType: OutboxOpType,
         forceOverwrite: Boolean = false,
     ) {
+        val pendingUpdate = if (opType == OutboxOpType.UPDATE && !hasPendingCreate(task.id)) {
+            getPendingUpdate(task.id)
+        } else {
+            null
+        }
         if (opType == OutboxOpType.DELETE &&
             task.syncStatus == SyncStatus.PENDING_CREATE
         ) {
@@ -75,6 +86,8 @@ interface TaskDao {
                     taskId = task.id,
                     opType = opType,
                     forceOverwrite = forceOverwrite,
+                    previousAttemptedUpdate = pendingUpdate?.previousAttemptedUpdate,
+                    attemptedUpdate = pendingUpdate?.attemptedUpdate,
                 )
             )
         } else if (opType == OutboxOpType.DELETE) {

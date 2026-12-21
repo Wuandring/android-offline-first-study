@@ -496,6 +496,67 @@ class SyncEngineTest {
         assertEquals(2, fakeApi.updateCalls)
     }
 
+    @Test
+    fun `lost UPDATE response before a newer local edit does not create false conflict`() = runTest {
+        fakeApi.remoteTasks["lost-update-with-newer-edit"] = TaskDto(
+            id = "lost-update-with-newer-edit",
+            title = "Original",
+            description = "Before",
+            priority = "LOW",
+            version = 1,
+            updatedAt = 100L,
+        )
+        val firstEdit = TaskEntity(
+            id = "lost-update-with-newer-edit",
+            title = "Edit A",
+            description = "First edit",
+            priority = TaskPriority.HIGH,
+            isCompleted = false,
+            version = 1,
+            updatedAt = 200L,
+            syncStatus = SyncStatus.PENDING_UPDATE,
+        )
+        val secondEdit = firstEdit.copy(
+            title = "Edit B",
+            description = "Second edit",
+            updatedAt = 300L,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(firstEdit, OutboxOpType.UPDATE)
+        val cancellation = CancellationException("Worker stopped after server accepted edit A")
+        val interruptedApi = object : TaskApiService by fakeApi {
+            override suspend fun updateTask(
+                id: String,
+                request: com.nhom4.offlinefirst.data.remote.dto.UpdateTaskRequestDto,
+            ): TaskDto {
+                val result = fakeApi.updateTask(id, request)
+                if (fakeApi.updateCalls == 1) {
+                    db.taskDao().saveLocalMutationAndEnqueue(secondEdit, OutboxOpType.UPDATE)
+                    throw cancellation
+                }
+                return result
+            }
+        }
+        val engine = SyncEngine(db, db.taskDao(), db.outboxDao(), interruptedApi, Json)
+
+        assertEquals(cancellation, runCatching { engine.sync() }.exceptionOrNull())
+        val queuedAfterCancellation = db.outboxDao().getAllPendingOrdered().single()
+        assertNotNull(queuedAfterCancellation.attemptedUpdate)
+        assertEquals("Edit B", db.taskDao().getById(secondEdit.id)?.title)
+
+        assertEquals(SyncResult.Success(pushedCount = 1, conflictCount = 0), engine.sync())
+        val queuedAfterReconcile = db.outboxDao().getAllPendingOrdered().single()
+        assertEquals(OutboxOpType.UPDATE, queuedAfterReconcile.opType)
+        assertEquals(SyncStatus.PENDING_UPDATE, db.taskDao().getById(secondEdit.id)?.syncStatus)
+        assertEquals(2, db.taskDao().getById(secondEdit.id)?.version)
+
+        assertEquals(SyncResult.Success(pushedCount = 1, conflictCount = 0), engine.sync())
+        val synced = db.taskDao().getById(secondEdit.id)
+        assertEquals("Edit B", synced?.title)
+        assertEquals(3, synced?.version)
+        assertEquals(SyncStatus.SYNCED, synced?.syncStatus)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
+    }
+
     @Test(expected = CancellationException::class)
     fun `CancellationException is rethrown and never swallowed`() = runTest {
         val cancellingApi = object : TaskApiService by fakeApi {

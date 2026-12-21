@@ -12,7 +12,7 @@ import com.nhom4.offlinefirst.data.local.entity.TaskEntity
 
 @Database(
     entities = [TaskEntity::class, OutboxOperationEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(SyncTypeConverters::class)
@@ -27,6 +27,13 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE tasks ADD COLUMN conflictServerIsCompleted INTEGER")
                 db.execSQL("ALTER TABLE tasks ADD COLUMN conflictServerUpdatedAt INTEGER")
                 db.execSQL("ALTER TABLE tasks ADD COLUMN conflictServerIsDeleted INTEGER")
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE outbox_operations ADD COLUMN previousAttemptedUpdate TEXT")
+                db.execSQL("ALTER TABLE outbox_operations ADD COLUMN attemptedUpdate TEXT")
             }
         }
     }

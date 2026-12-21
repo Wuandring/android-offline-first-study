@@ -23,5 +23,7 @@ data class OutboxOperationEntity(
     val retryCount: Int = 0,
     val lastError: String? = null,
     val forceOverwrite: Boolean = false,
+    val previousAttemptedUpdate: String? = null,
+    val attemptedUpdate: String? = null,
 )
 // #endregion outbox-entity

@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -141,17 +142,16 @@ class SyncEngine @Inject constructor(
                     }
                 }
                 OutboxOpType.UPDATE -> {
-                    val remote = api.updateTask(
-                        id = localTask.id,
-                        request = UpdateTaskRequestDto(
-                            title = localTask.title,
-                            description = localTask.description,
-                            priority = localTask.priority.name,
-                            isCompleted = localTask.isCompleted,
-                            baseVersion = localTask.version,
-                            force = op.forceOverwrite,
-                        ),
+                    val request = UpdateTaskRequestDto(
+                        title = localTask.title,
+                        description = localTask.description,
+                        priority = localTask.priority.name,
+                        isCompleted = localTask.isCompleted,
+                        baseVersion = localTask.version,
+                        force = op.forceOverwrite,
                     )
+                    outboxDao.recordUpdateAttempt(localTask.id, json.encodeToString(request))
+                    val remote = api.updateTask(localTask.id, request)
                     db.withTransaction {
                         val current = taskDao.getById(localTask.id)
                         when {
@@ -216,12 +216,28 @@ class SyncEngine @Inject constructor(
             runCatching { json.decodeFromString<ConflictErrorDto>(it) }.getOrNull()
         }
         val serverTask = parsed?.serverTask
+        val previousUpdate = if (op.opType == OutboxOpType.UPDATE) {
+            outboxDao.getPendingUpdateByTaskId(op.taskId)
+                ?.previousAttemptedUpdate
+                ?.let { runCatching { json.decodeFromString<UpdateTaskRequestDto>(it) }.getOrNull() }
+        } else {
+            null
+        }
         val alreadyApplied = op.opType == OutboxOpType.UPDATE &&
             serverTask != null &&
             serverTask.title == attemptedTask.title.trim() &&
             serverTask.description == attemptedTask.description &&
             serverTask.priority == attemptedTask.priority.name &&
             serverTask.isCompleted == attemptedTask.isCompleted &&
+            serverTask.version == attemptedTask.version + 1 &&
+            !serverTask.isDeleted
+        val previousAttemptApplied = previousUpdate != null &&
+            serverTask != null &&
+            previousUpdate.baseVersion + 1 == serverTask.version &&
+            serverTask.title == previousUpdate.title.trim() &&
+            serverTask.description == previousUpdate.description &&
+            serverTask.priority == previousUpdate.priority &&
+            serverTask.isCompleted == previousUpdate.isCompleted &&
             !serverTask.isDeleted
         return db.withTransaction {
             val current = taskDao.getById(op.taskId)
@@ -237,6 +253,10 @@ class SyncEngine @Inject constructor(
                     taskDao.upsert(current.copy(version = serverTask.version))
                     outboxDao.deleteById(op.opId)
                 }
+                return@withTransaction true
+            }
+            if (previousAttemptApplied && serverTask != null) {
+                taskDao.upsert(current.copy(version = serverTask.version))
                 return@withTransaction true
             }
             taskDao.upsert(
