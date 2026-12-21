@@ -2,8 +2,8 @@
 theme: default
 title: Android Offline-First & Async Architecture
 info: |
-  Chuyên đề nâng cao — Nhóm 4 thành viên.
-  Room, Outbox Pattern, Coroutines/Flow, WorkManager, Hilt & Compose.
+  Chuyên đề nâng cao — Nhóm 4 thành viên
+  Room, Outbox Pattern, Coroutines/Flow, WorkManager, Hilt & Compose
 fonts:
   sans: Plus Jakarta Sans
   mono: JetBrains Mono

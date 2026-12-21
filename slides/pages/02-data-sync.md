@@ -79,7 +79,7 @@ Nếu ghi Task xong mà app crash trước khi kịp ghi Outbox, dữ liệu s�
     </ul>
   </div>
   <div class="bp-callout">
-    <strong>Coalescing:</strong> Tạo rồi xóa offline &rarr; dọn sạch cả 2 bảng, <strong>0 API call</strong>.
+    <strong>Coalescing:</strong> Tạo rồi xóa offline &rarr; dọn sạch cả 2 bảng → <strong>0 API call</strong>
   </div>
 </div>
 <div class="col-span-7">
@@ -133,7 +133,7 @@ flowchart LR
 ```
 
 <div class="bp-callout mt-6 text-center">
-  Gặp <strong>409 Conflict</strong> &rarr; gỡ lệnh khỏi Outbox, tránh retry vô tận.
+  Gặp <strong>409 Conflict</strong> &rarr; gỡ lệnh khỏi Outbox → tránh retry vô tận
 </div>
 
 <!--
@@ -153,7 +153,7 @@ flowchart LR
 ```
 
 <div class="bp-callout mt-6 text-center">
-  Chỉ ghi đè dòng <code>SYNCED</code> &mdash; bảo vệ tuyệt đối thay đổi chưa đồng bộ.
+  Chỉ ghi đè dòng <code>SYNCED</code> &mdash; bảo vệ tuyệt đối thay đổi chưa đồng bộ
 </div>
 
 <!--
@@ -172,7 +172,7 @@ Khi Pull về tuyệt đối không ghi đè dòng PENDING_* hoặc CONFLICT; ng
 | **CRDT / Field Merge** | Gộp từng trường | Mượt nhất, triển khai phức tạp |
 
 <div class="bp-callout mt-5">
-  Nhóm chọn <strong>Optimistic Locking (HTTP 409)</strong> + 3 lựa chọn cho user.
+  Nhóm chọn <strong>Optimistic Locking (HTTP 409)</strong> — 3 lựa chọn cho user
 </div>
 
 <!--

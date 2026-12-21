@@ -11,7 +11,7 @@ Thiện chuyển vào Phần 1: vì sao app di động không thể giả địn
 
 ---
 
-# Offline-First vs. Online-First & Cache-First
+# Offline-First vs Online-First & Cache-First
 
 | Tiêu chí | Online-First | Cache-First | Offline-First |
 | :--- | :--- | :--- | :--- |
@@ -21,7 +21,7 @@ Thiện chuyển vào Phần 1: vì sao app di động không thể giả địn
 | **Nhất quán** | Strong | Stale cache | **Eventual** |
 
 <div class="bp-callout mt-6">
-  Đánh đổi <strong>Eventual Consistency</strong> lấy <strong>UI tức thì</strong> &amp; <strong>không mất dữ liệu</strong>.
+  Đánh đổi <strong>Eventual Consistency</strong> lấy <strong>UI tức thì</strong> &amp; <strong>không mất dữ liệu</strong>
 </div>
 
 <!--
@@ -100,15 +100,15 @@ Câu chốt: Network là nguồn đồng bộ, Room mới là nguồn hiển th�
 <div class="grid grid-cols-12 gap-5 items-start mt-2">
 <div class="col-span-5 space-y-3">
   <div class="bp-panel">
-    <h2>1. Immutable UiState</h2>
-    <p>1 <code>data class</code> duy nhất cho cả màn hình.</p>
+    <h2>1 — Immutable UiState</h2>
+    <p>1 <code>data class</code> duy nhất cho cả màn hình</p>
   </div>
   <div class="bp-panel">
-    <h2>2. One-off Events (<code>Channel</code>)</h2>
-    <p>Tách Snackbar tránh lặp khi xoay máy.</p>
+    <h2>2 — One-off Events (<code>Channel</code>)</h2>
+    <p>Tách Snackbar tránh lặp khi xoay máy</p>
   </div>
   <div class="bp-panel">
-    <h2>3. Ngữ nghĩa rõ</h2>
+    <h2>3 — Ngữ nghĩa rõ</h2>
     <p><code>Offline</code> &bull; <code>Pending</code> &bull; <code>Conflict</code></p>
   </div>
 </div>
@@ -133,11 +133,11 @@ Riêng sự kiện hiện 1 lần (Snackbar) tách qua Channel + receiveAsFlow()
 <div class="grid grid-cols-2 gap-5 mt-3">
 <div class="bp-panel">
   <h2>Xoay màn hình</h2>
-  <p class="mt-1"><code>ViewModel</code> <strong>còn sống</strong> → giữ nguyên RAM.</p>
+  <p class="mt-1"><code>ViewModel</code> <strong>còn sống</strong> → giữ nguyên RAM</p>
 </div>
 <div class="bp-panel" style="border-color: var(--bp-conflict);">
   <h2>Process Death (thiếu RAM)</h2>
-  <p class="mt-1"><code>ViewModel</code> <strong>bị hủy sạch</strong>.</p>
+  <p class="mt-1"><code>ViewModel</code> <strong>bị hủy sạch</strong></p>
 </div>
 </div>
 
@@ -148,7 +148,7 @@ Riêng sự kiện hiện 1 lần (Snackbar) tách qua Channel + receiveAsFlow()
 </div>
 
 <div class="bp-callout mt-4">
-  <strong>Room DB</strong> giữ dữ liệu lớn &nbsp;&bull;&nbsp; <strong>SavedStateHandle</strong> giữ query / filter nhẹ.
+  <strong>Room DB</strong> giữ dữ liệu lớn &nbsp;&bull;&nbsp; <strong>SavedStateHandle</strong> giữ query / filter nhẹ
 </div>
 
 <!--

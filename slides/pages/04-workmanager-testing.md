@@ -56,7 +56,7 @@ Phối hợp: ApplicationScope sync tức thì khi app mở; WorkManager đảm 
     </ul>
   </div>
   <div class="bp-warn text-xs">
-    Phải xóa <code>WorkManagerInitializer</code> trong Manifest (<code>tools:node="remove"</code>).
+    Phải xóa <code>WorkManagerInitializer</code> trong Manifest (<code>tools:node="remove"</code>)
   </div>
 </div>
 </div>

@@ -21,11 +21,11 @@ flowchart LR
 
 <div class="grid grid-cols-2 gap-5 mt-5">
   <div class="bp-panel">
-    <h2>1. Mock Server</h2>
+    <h2>1 — Mock Server</h2>
     <pre class="mt-1.5 text-xs"><code>cd mock-server && npm start</code></pre>
   </div>
   <div class="bp-panel">
-    <h2>2. Điện thoại (⚙️)</h2>
+    <h2>2 — Điện thoại (⚙️)</h2>
     <pre class="mt-1.5 text-xs"><code>Wi-Fi: http://192.168.x.x:3000/
 USB:   adb reverse tcp:3000 tcp:3000</code></pre>
   </div>
@@ -42,10 +42,10 @@ App đã có nút ⚙️ đổi Server URL ngay trong app mà không cần build
 | # | Kịch bản | Thấy gì là OK? |
 | :-: | :--- | :--- |
 | **1** | **Offline Read** | Tắt mạng, tắt mở app → vẫn đủ data từ Room |
-| **2** | **Outbox & Coalescing** | Tạo/sửa offline hiện badge; tạo rồi xóa → 0 API call |
+| **2** | **Outbox & Coalescing** | Tạo/sửa offline → hiện badge • tạo rồi xóa → 0 API call |
 | **3** | **WorkManager bền bỉ** | Tắt Wi-Fi thật, sửa, **kill app**, bật Wi-Fi → web tự nhận |
 | **4** | **Conflict HTTP 409** | Web sửa trước, app sửa offline → hộp thoại 3 lựa chọn |
-| **5** | **HTTP 500 & Debounce** | `500` giữ lệnh + retry thưa dần; search lọc mượt local |
+| **5** | **HTTP 500 & Debounce** | `500` giữ lệnh + retry thưa dần • search lọc mượt local |
 
 <!--
 Lưu ý khi demo:
@@ -59,20 +59,20 @@ Lưu ý khi demo:
 
 <div class="grid grid-cols-2 gap-4 mt-4">
 <div class="bp-panel">
-  <h2>1. Vì sao không dùng <code>GlobalScope</code>?</h2>
-  <p>Rò rỉ vòng đời, không inject <code>TestDispatcher</code> được.</p>
+  <h2>1 — Vì sao không dùng <code>GlobalScope</code>?</h2>
+  <p>Rò rỉ vòng đời • không inject <code>TestDispatcher</code> được</p>
 </div>
 <div class="bp-panel">
-  <h2>2. Đang Pull mà user vừa sửa offline?</h2>
-  <p>Safe Pull chỉ đè dòng <code>SYNCED</code>; Push check snapshot.</p>
+  <h2>2 — Đang Pull mà user vừa sửa offline?</h2>
+  <p>Safe Pull chỉ đè dòng <code>SYNCED</code> • Push check snapshot</p>
 </div>
 <div class="bp-panel">
-  <h2>3. Retry có tạo bản ghi trùng không?</h2>
-  <p>Không &mdash; client tự sinh UUID, <code>POST</code> idempotent.</p>
+  <h2>3 — Retry có tạo bản ghi trùng không?</h2>
+  <p>Không &mdash; client tự sinh UUID → <code>POST</code> idempotent</p>
 </div>
 <div class="bp-panel">
-  <h2>4. Sao xóa Outbox khi gặp 409?</h2>
-  <p>Chặn retry vô tận; đợi user chọn hướng xử lý.</p>
+  <h2>4 — Sao xóa Outbox khi gặp 409?</h2>
+  <p>Chặn retry vô tận → đợi user chọn hướng xử lý</p>
 </div>
 </div>
 

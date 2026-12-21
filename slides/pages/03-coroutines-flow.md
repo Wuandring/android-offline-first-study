@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 <div class="bp-callout mt-6 text-center">
-  <strong>Không dùng <code>GlobalScope</code></strong> &mdash; inject <code>@ApplicationScope</code> để quản lý vòng đời &amp; dễ test.
+  <strong>Không dùng <code>GlobalScope</code></strong> &mdash; inject <code>@ApplicationScope</code> để quản lý vòng đời &amp; dễ test
 </div>
 
 <!--
@@ -69,7 +69,7 @@ Nuốt CancellationException làm coroutine chạy ngầm mãi dù đã bị h�
   </div>
   <div class="bp-panel">
     <h2>Vì sao <code>Mutex</code>?</h2>
-    <p>Tuần tự hóa sync mà <strong>không khóa OS thread</strong> như <code>synchronized</code>.</p>
+    <p>Tuần tự hóa sync mà <strong>không khóa OS thread</strong> như <code>synchronized</code></p>
   </div>
 </div>
 <div class="col-span-7">
@@ -85,7 +85,7 @@ UI, NetworkMonitor và WorkManager có thể gọi sync cùng lúc. Mutex.withLo
 
 ---
 
-# Cold Flow vs. Hot Flow
+# Cold Flow vs Hot Flow
 
 | | Cold `Flow` | `StateFlow` | `SharedFlow` |
 | :--- | :--- | :--- | :--- |
@@ -95,7 +95,7 @@ UI, NetworkMonitor và WorkManager có thể gọi sync cùng lúc. Mutex.withLo
 | **Dùng cho** | Room DAO | `UiState` | One-off event |
 
 <div class="bp-callout mt-6">
-  <strong><code>WhileSubscribed(5_000)</code>:</strong> nền &gt;5s tự dừng (tiết kiệm pin) &bull; xoay máy &lt;5s giữ cache.
+  <strong><code>WhileSubscribed(5_000)</code>:</strong> nền &gt;5s → tự dừng để tiết kiệm pin &bull; xoay máy &lt;5s → giữ cache
 </div>
 
 <!--
@@ -135,13 +135,13 @@ debounce chờ ngừng gõ 300ms mới query Room (tránh query thừa). flatMap
 
 <div class="grid grid-cols-2 gap-4 items-start mt-2">
 <div>
-  <h2>1. Retry có chọn lọc</h2>
+  <h2>1 — Retry có chọn lọc</h2>
 
 <<< @/snippets/RetryPolicy.kt#exponential-backoff
 
 </div>
 <div>
-  <h2>2. NetworkCallback &rarr; Flow</h2>
+  <h2>2 — NetworkCallback &rarr; Flow</h2>
 
 <<< @/snippets/NetworkMonitor.kt#callback-flow-network
 
