@@ -19,6 +19,10 @@ data class ConflictSnapshot(
     val serverTitle: String,
     val serverDescription: String,
     val serverVersion: Int,
+    val serverPriority: TaskPriority? = null,
+    val serverIsCompleted: Boolean? = null,
+    val serverUpdatedAt: Long? = null,
+    val serverIsDeleted: Boolean? = null,
 )
 
 data class Task(

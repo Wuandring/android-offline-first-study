@@ -41,10 +41,14 @@ class TaskListViewModelTest {
             )
         )
         val syncSummaryFlow = MutableStateFlow(SyncSummary(pendingCount = 1))
+        val queries = mutableListOf<String>()
         var triggerSyncCalls = 0
 
-        override fun observeTasks(query: String): Flow<List<Task>> = tasksFlow.map { list ->
-            if (query.isBlank()) list else list.filter { it.title.contains(query, ignoreCase = true) }
+        override fun observeTasks(query: String): Flow<List<Task>> {
+            queries.add(query)
+            return tasksFlow.map { list ->
+                if (query.isBlank()) list else list.filter { it.title.contains(query, ignoreCase = true) }
+            }
         }
 
         override fun observeSyncSummary(): Flow<SyncSummary> = syncSummaryFlow
@@ -80,8 +84,9 @@ class TaskListViewModelTest {
 
     // #region turbine-flow-test
     @Test
-    fun `search query debounces 300ms via flatMapLatest`() = runTest {
-        val vm = createViewModel()
+    fun `only the last query reaches the repository after 300ms of silence`() = runTest {
+        val repo = FakeTaskRepository()
+        val vm = createViewModel(repo = repo)
 
         vm.uiState.test {
             assertTrue(awaitItem().isLoading)
@@ -89,15 +94,18 @@ class TaskListViewModelTest {
             assertEquals(2, awaitItem().tasks.size)
 
             vm.onSearchQueryChange("W")
+            advanceTimeBy(150)
+            assertEquals("W", awaitItem().searchQuery)
             vm.onSearchQueryChange("Work")
             runCurrent()
-            assertEquals("Work", expectMostRecentItem().searchQuery)
+            assertEquals("Work", awaitItem().searchQuery)
 
-            advanceTimeBy(301)
-            val filtered = awaitItem()
-            assertEquals(1, filtered.tasks.size)
-            assertEquals("WorkManager Sync", filtered.tasks.first().title)
-            cancelAndIgnoreRemainingEvents()
+            advanceTimeBy(300) // Work at the exact deadline is still queued.
+            expectNoEvents()
+            assertEquals(listOf(""), repo.queries)
+            runCurrent()
+            assertEquals(listOf("", "Work"), repo.queries)
+            assertEquals("WorkManager Sync", awaitItem().tasks.single().title)
         }
     }
     // #endregion turbine-flow-test

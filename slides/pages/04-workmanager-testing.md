@@ -2,45 +2,48 @@
 layout: section
 ---
 
-# Phần 4: WorkManager & Testing
-**Bùi Phương Nam (24120502)**
+# Phần 4 · Đồng bộ nền và kiểm thử bất đồng bộ
+**Bùi Phương Nam · WorkManager, tình huống biên và kiểm thử**
 
 <!--
-Nam trình bày Phần 4: đồng bộ nền bền bỉ bằng WorkManager, các tình huống biên và chiến lược kiểm thử.
+Nếu người dùng vừa lưu một tác vụ khi mất mạng rồi thoát ứng dụng, ai sẽ gửi tác vụ đó lên server? Theo dõi một lệnh CREATE từ lúc ghi Room đến khi nhận được phản hồi.
 -->
 
 ---
 
-# Vì sao bắt buộc cần `WorkManager`?
+# Sau khi ứng dụng bị tắt, điều gì còn lại?
 
-<div class="grid grid-cols-2 gap-6 mt-5">
-<div class="bp-panel">
-  <h2>Coroutine thuần</h2>
-  <ul class="mt-2 space-y-2">
-    <li>App kill → <strong>mất sạch</strong></li>
-    <li>Doze Mode → đóng băng</li>
-    <li>Không tự nhớ lịch khi có mạng</li>
-  </ul>
+<div class="grid grid-cols-3 gap-3 mt-6">
+  <div class="bp-panel">
+    <span class="bp-badge bp-badge-pending">01 · Lưu khi offline</span>
+    <h2>Room giữ dữ liệu</h2>
+    <p>Một giao dịch ghi cả tác vụ và lệnh <code>CREATE</code> vào Outbox. UI đọc lại từ Room và hiện “Chờ tạo mới”.</p>
+  </div>
+  <div class="bp-panel">
+    <span class="bp-badge bp-badge-offline">02 · Tiến trình kết thúc</span>
+    <h2>WorkManager giữ lịch</h2>
+    <p>Coroutine trong <code>ApplicationScope</code> dừng. Yêu cầu đã lưu trong cơ sở dữ liệu của WorkManager vẫn còn sau khi tiến trình kết thúc hoặc máy khởi động lại.</p>
+  </div>
+  <div class="bp-panel">
+    <span class="bp-badge bp-badge-synced">03 · Có mạng trở lại</span>
+    <h2>Worker đọc Outbox</h2>
+    <p>Khi Android cho phép chạy, <code>SyncWorker</code> gọi <code>SyncEngine</code>. Sau khi server xác nhận, Room ghi phiên bản mới và xóa lệnh đã gửi.</p>
+  </div>
 </div>
-<div class="bp-panel" style="border-color: var(--bp-teal);">
-  <h2><code>WorkManager</code></h2>
-  <ul class="mt-2 space-y-2">
-    <li>Lưu SQLite (sống qua <strong>kill / reboot</strong>)</li>
-    <li>Chạy khi thỏa <code>Constraints</code></li>
-    <li>Tích hợp sẵn <strong>Backoff retry</strong></li>
-  </ul>
-</div>
+
+<div class="bp-callout mt-5">
+  <strong>Thử ngay khi còn trong ứng dụng.</strong> Repository vừa lên lịch với WorkManager, vừa khởi chạy đồng bộ trong <code>ApplicationScope</code>. Hai lượt cùng đi qua một <code>Mutex</code>.
 </div>
 
 <!--
-Phối hợp: ApplicationScope sync tức thì khi app mở; WorkManager đảm bảo chắc chắn (guaranteed execution) kể cả khi user vừa sửa offline rồi vuốt tắt app ngay.
+Room và WorkManager có hai cơ sở dữ liệu riêng. Nếu tiến trình dừng giữa lúc ghi Room và lúc lưu yêu cầu chạy ngay, lần đồng bộ định kỳ đã lên lịch có thể đọc lại Outbox. Doze có thể trì hoãn công việc. Demo dùng dừng tiến trình nền, tránh Force stop.
 -->
 
 ---
 
-# `SyncWorker` (`@HiltWorker`)
+# Khi nào SyncWorker yêu cầu thử lại?
 
-<div class="grid grid-cols-12 gap-5 items-start mt-2">
+<div class="grid grid-cols-12 gap-4 items-start">
 <div class="col-span-7">
 
 <<< @/snippets/SyncWorker.kt#sync-worker
@@ -48,28 +51,25 @@ Phối hợp: ApplicationScope sync tức thì khi app mở; WorkManager đảm 
 </div>
 <div class="col-span-5 space-y-3">
   <div class="bp-panel">
-    <h2>3 kết quả <code>doWork()</code></h2>
-    <ul class="mt-1.5 space-y-1.5">
-      <li><span class="bp-badge bp-badge-synced">success()</span> Xong (kể cả 409)</li>
-      <li><span class="bp-badge bp-badge-pending">retry()</span> Lỗi mạng/5xx (&lt;5 lần)</li>
-      <li><span class="bp-badge bp-badge-conflict">failure()</span> Quá 5 lần / lỗi 4xx</li>
-    </ul>
+    <p><span class="bp-badge bp-badge-synced">success</span> Đã hoàn tất Push và Pull. Lỗi 409 đã xử lý được lưu thành xung đột để người dùng quyết định.</p>
+    <p><span class="bp-badge bp-badge-pending">retry</span> Lỗi I/O, HTTP 408, 429 hoặc 5xx khi <code>runAttemptCount &lt; 5</code>.</p>
+    <p><span class="bp-badge bp-badge-conflict">failure</span> Lỗi như HTTP 404 hoặc hết lượt thử lại. Lệnh gửi lỗi vẫn nằm trong Outbox.</p>
   </div>
-  <div class="bp-warn text-xs">
-    Phải xóa <code>WorkManagerInitializer</code> trong Manifest (<code>tools:node="remove"</code>)
+  <div class="bp-callout">
+    Lần đầu có chỉ số <strong>0</strong>. Nếu lỗi tạm thời kéo dài, WorkManager thử lại tối đa <strong>5 lần</strong>.
   </div>
 </div>
 </div>
 
 <!--
-Nếu quên tắt WorkManagerInitializer mặc định trong AndroidManifest.xml khi dùng HiltWorkerFactory, app sẽ crash lúc khởi tạo Worker vì thiếu constructor 0 tham số.
+OfflineFirstApp triển khai Configuration.Provider và truyền HiltWorkerFactory vào setWorkerFactory. Manifest dùng tools:node="remove" cho riêng androidx.work.WorkManagerInitializer để AndroidX Startup không khởi tạo WorkManager với cấu hình mặc định. Hilt cung cấp SyncEngine, WorkManager cung cấp Context và WorkerParameters. Khi worker bị hủy, CancellationException truyền ra ngoài doWork().
 -->
 
 ---
 
-# Lập lịch (`Constraints` & Policy)
+# Hai lịch đồng bộ cùng chờ kết nối mạng
 
-<div class="grid grid-cols-12 gap-5 items-start mt-2">
+<div class="grid grid-cols-12 gap-4 items-start">
 <div class="col-span-7">
 
 <<< @/snippets/SyncScheduler.kt#sync-scheduler
@@ -77,53 +77,57 @@ Nếu quên tắt WorkManagerInitializer mặc định trong AndroidManifest.xml
 </div>
 <div class="col-span-5 space-y-3">
   <div class="bp-panel">
-    <h2><code>ExistingWorkPolicy</code></h2>
-    <ul class="mt-1.5 space-y-1.5">
-      <li><code>KEEP</code>: dễ sót sửa mới</li>
-      <li><code>REPLACE</code>: dễ cắt ngang request</li>
-      <li><code>APPEND_OR_REPLACE</code>: <strong>chọn</strong></li>
-    </ul>
+    <h2>Khi người dùng lưu</h2>
+    <p><code>APPEND_OR_REPLACE</code> nối yêu cầu sau công việc đang chờ hoặc đang chạy. Nếu chuỗi đã thất bại hoặc bị hủy, yêu cầu mới bắt đầu chuỗi mới.</p>
+    <span class="bp-badge bp-badge-pending">Backoff · 10 s → 20 s → 40 s …</span>
   </div>
-  <div class="bp-callout text-xs">
-    OneTime (ngay) + Periodic (<strong>15 phút</strong>) + Backoff <strong>10s → 20s → 40s…</strong>
-  </div>
-</div>
-</div>
-
-<!--
-PeriodicWorkRequest tối thiểu 15 phút theo Android OS. Kết hợp OneTimeWorkRequest (khi có thao tác) và PeriodicWorkRequest (giữ nhịp 15 phút) để không bỏ sót lệnh.
--->
-
----
-
-# Tình huống biên (Edge Cases)
-
-| Tình huống | Giải pháp |
-| :--- | :--- |
-| Tắt app ngay sau khi sửa offline | `@Transaction` Outbox + `WorkManager` |
-| Rớt mạng giữa lúc Push | Client UUID idempotent + `Result.retry()` |
-| Sửa tiếp lúc đang Push / Pull | Đối chiếu snapshot + chỉ đè `SYNCED` |
-| Nhiều nguồn gọi Sync cùng lúc | `syncMutex.withLock` |
-| Xoay màn hình / Process Death | `WhileSubscribed(5_000)` + `SavedStateHandle` |
-
-<!--
-Bảng tổng hợp 5 tình huống biên giảng viên rất hay hỏi khi phản biện.
--->
-
----
-
-# Kiểm thử bất đồng bộ (`22/22` pass)
-
-<div class="grid grid-cols-12 gap-5 items-start mt-2">
-<div class="col-span-5">
   <div class="bp-panel">
-    <h2>Bộ công cụ</h2>
-    <ul class="mt-2 space-y-2">
-      <li><strong><code>runTest</code> + Virtual Time</strong></li>
-      <li><strong><code>Turbine</code></strong> (<code>flow.test {}</code>)</li>
-      <li><strong>Robolectric</strong> + Room In-Memory</li>
-      <li><strong><code>TestListenableWorkerBuilder</code></strong></li>
-    </ul>
+    <h2>Khi ứng dụng khởi động</h2>
+    <p><code>KEEP</code> giữ lịch định kỳ hiện có. Chu kỳ tối thiểu là 15 phút. Doze và điều kiện mạng có thể khiến lần chạy thực tế muộn hơn.</p>
+    <span class="bp-badge bp-badge-offline">Backoff · 30 s → 60 s → 120 s …</span>
+  </div>
+  <div class="bp-callout"><code>CONNECTED</code> vẫn có thể gặp HTTP 500. Worker quyết định thử lại dựa trên kết quả gửi.</div>
+</div>
+</div>
+
+<!--
+Nếu chỉ dùng KEEP cho công việc một lần, một lệnh phát sinh sau khi worker đọc Outbox có thể phải đợi lịch định kỳ. REPLACE có thể hủy yêu cầu đang gửi. APPEND_OR_REPLACE cho phép thêm một lượt đọc tiếp theo. Thời gian backoff là mức chờ dự kiến của cùng một yêu cầu.
+-->
+
+---
+
+# Một lệnh CREATE có thể được gửi hai lần
+
+| Tình huống | Cách xử lý | Dấu hiệu cần kiểm tra |
+| :--- | :--- | :--- |
+| Mất phản hồi sau khi server tạo task | Gửi lại cùng UUID. Server trả bản ghi đã có. | Hai lần gọi, một task trên server |
+| Sửa trong lúc gửi POST | So sánh với bản đã gửi, giữ nội dung mới và cập nhật phiên bản. | Outbox còn một lệnh UPDATE |
+| Xóa trong lúc gửi POST | Ghi lại dấu xóa kèm phiên bản server vừa trả. | Outbox còn một lệnh DELETE |
+| UI và Worker cùng gọi sync | Mutex tuần tự hóa hai lượt Push → Pull. | Lượt sau đọc lại Outbox, tránh gửi trùng |
+| Worker nhận HTTP 500 | Giữ lệnh, ghi lỗi và yêu cầu thử lại nếu còn lượt. | Cùng mã lệnh cho tới khi gửi thành công |
+
+<div class="bp-callout mt-4">
+  <strong>Phân biệt hai bộ đếm.</strong> <code>retryCount</code> thuộc một lệnh Outbox. <code>runAttemptCount</code> thuộc một yêu cầu WorkManager, có thể xử lý nhiều lệnh.
+</div>
+
+<!--
+Ví dụ mất phản hồi được kiểm tra bằng cách để API giả tạo task trước rồi ném CancellationException. Lượt sau gửi lại cùng UUID. Mock server trả 201 cho lần đầu và 200 khi gửi lại. Quy tắc này áp dụng cho POST, còn PUT dùng baseVersion và có thể nhận 409.
+-->
+
+---
+
+# Kiểm chứng mốc 300 ms bằng thời gian ảo
+
+<div class="grid grid-cols-12 gap-4 items-start">
+<div class="col-span-5 space-y-3">
+  <div class="bp-panel">
+    <h2>Turbine theo dõi UI</h2>
+    <p>Nhập <strong>W</strong>, sau 150 ms nhập <strong>Work</strong>. Ô tìm kiếm phản hồi ngay, trong khi danh sách vẫn giữ kết quả cũ.</p>
+    <p><code>advanceTimeBy(300)</code> đưa đồng hồ tới hạn. <code>runCurrent()</code> chạy tác vụ đúng tại mốc đó. Repository chỉ nhận chuỗi rỗng ban đầu và <strong>Work</strong>.</p>
+  </div>
+  <div class="bp-panel">
+    <h2>Robolectric kiểm tra phần nền</h2>
+    <p>Room trong bộ nhớ cho phép đối chiếu Outbox trước và sau khi gửi. Kiểm tra riêng lịch chạy, cách Hilt tạo Worker và kết quả của <code>doWork()</code>.</p>
   </div>
 </div>
 <div class="col-span-7">
@@ -134,5 +138,5 @@ Bảng tổng hợp 5 tình huống biên giảng viên rất hay hỏi khi ph�
 </div>
 
 <!--
-Tổng hợp: Android unit test 22/22 pass (SyncEngineTest: 9, TaskListViewModelTest: 4, OfflineFirstTaskRepositoryTest: 3, SyncWorkerTest: 3, ServerEndpointStoreTest: 3) và Mock Server node:test 5/5 pass.
+Thời gian ảo bắt đầu tính lại từ phím cuối cùng. Nếu debounce bị bỏ hoặc giảm xuống dưới 300 ms, danh sách truy vấn sẽ thay đổi quá sớm. Nếu tăng quá 300 ms thì sau runCurrent vẫn chưa có Work. Kiểm tra riêng việc dừng tiến trình thật và khôi phục mạng trên emulator ở demo số 3.
 -->

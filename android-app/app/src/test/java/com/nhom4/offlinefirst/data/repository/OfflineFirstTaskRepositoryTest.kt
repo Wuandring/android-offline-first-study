@@ -121,13 +121,23 @@ class OfflineFirstTaskRepositoryTest {
                 syncStatus = SyncStatus.CONFLICT,
                 conflictServerTitle = "Server Only",
                 conflictServerDescription = "From Server",
+                conflictServerPriority = TaskPriority.LOW,
+                conflictServerIsCompleted = true,
+                conflictServerUpdatedAt = 500L,
+                conflictServerIsDeleted = true,
                 conflictServerVersion = 5,
             )
         )
         repository.resolveConflict("c-1", ConflictResolution.KEEP_SERVER)
         val keptServer = db.taskDao().getById("c-1")
         assertEquals("Server Only", keptServer?.title)
+        assertEquals("From Server", keptServer?.description)
+        assertEquals(TaskPriority.LOW, keptServer?.priority)
+        assertEquals(true, keptServer?.isCompleted)
+        assertEquals(500L, keptServer?.updatedAt)
+        assertEquals(true, keptServer?.isDeleted)
         assertEquals(5, keptServer?.version)
         assertEquals(SyncStatus.SYNCED, keptServer?.syncStatus)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
     }
 }

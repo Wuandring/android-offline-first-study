@@ -141,16 +141,25 @@ class OfflineFirstTaskRepository @Inject constructor(
         val srvVer = cur.conflictServerVersion ?: cur.version
         val srvTitle = cur.conflictServerTitle ?: cur.title
         val srvDesc = cur.conflictServerDescription ?: cur.description
+        val srvPriority = cur.conflictServerPriority ?: cur.priority
+        val srvIsCompleted = cur.conflictServerIsCompleted ?: cur.isCompleted
+        val srvUpdatedAt = cur.conflictServerUpdatedAt ?: cur.updatedAt
+        val srvIsDeleted = cur.conflictServerIsDeleted ?: cur.isDeleted
         val cleared = cur.copy(
             version = srvVer, conflictServerTitle = null,
             conflictServerDescription = null,
+            conflictServerPriority = null, conflictServerIsCompleted = null,
+            conflictServerUpdatedAt = null, conflictServerIsDeleted = null,
             conflictServerVersion = null, lastSyncError = null,
         )
         if (resolution == ConflictResolution.KEEP_SERVER) {
             val synced = cleared.copy(
                 title = srvTitle, description = srvDesc,
+                priority = srvPriority, isCompleted = srvIsCompleted,
+                updatedAt = srvUpdatedAt, isDeleted = srvIsDeleted,
                 syncStatus = SyncStatus.SYNCED,
             )
+            taskDao.deleteOutboxForTask(taskId)
             taskDao.upsert(synced)
             return@withContext
         }
