@@ -523,11 +523,17 @@ class SyncEngineTest {
         )
         db.taskDao().saveLocalMutationAndEnqueue(firstEdit, OutboxOpType.UPDATE)
         val cancellation = CancellationException("Worker stopped after server accepted edit A")
+        val interruptedRetry = CancellationException("Worker stopped before sending edit B")
+        var interruptFirstB = true
         val interruptedApi = object : TaskApiService by fakeApi {
             override suspend fun updateTask(
                 id: String,
                 request: com.nhom4.offlinefirst.data.remote.dto.UpdateTaskRequestDto,
             ): TaskDto {
+                if (request.title == secondEdit.title && interruptFirstB) {
+                    interruptFirstB = false
+                    throw interruptedRetry
+                }
                 val result = fakeApi.updateTask(id, request)
                 if (fakeApi.updateCalls == 1) {
                     db.taskDao().saveLocalMutationAndEnqueue(secondEdit, OutboxOpType.UPDATE)
@@ -543,6 +549,12 @@ class SyncEngineTest {
         assertNotNull(queuedAfterCancellation.attemptedUpdate)
         assertEquals("Edit B", db.taskDao().getById(secondEdit.id)?.title)
 
+        // Retrying B must preserve A as the previous distinct request for 409 reconciliation.
+        assertEquals(interruptedRetry, runCatching { engine.sync() }.exceptionOrNull())
+        assertEquals(
+            queuedAfterCancellation.attemptedUpdate,
+            db.outboxDao().getAllPendingOrdered().single().previousAttemptedUpdate,
+        )
         assertEquals(SyncResult.Success(pushedCount = 1, conflictCount = 0), engine.sync())
         val queuedAfterReconcile = db.outboxDao().getAllPendingOrdered().single()
         assertEquals(OutboxOpType.UPDATE, queuedAfterReconcile.opType)

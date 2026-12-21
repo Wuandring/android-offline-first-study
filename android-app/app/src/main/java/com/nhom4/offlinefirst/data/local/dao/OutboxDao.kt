@@ -30,6 +30,7 @@ interface OutboxDao {
         UPDATE outbox_operations
         SET previousAttemptedUpdate = attemptedUpdate, attemptedUpdate = :requestJson
         WHERE taskId = :taskId AND opType = 'UPDATE'
+          AND (attemptedUpdate IS NULL OR attemptedUpdate != :requestJson)
         """
     )
     suspend fun recordUpdateAttempt(taskId: String, requestJson: String)
