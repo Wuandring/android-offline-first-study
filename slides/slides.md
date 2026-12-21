@@ -48,8 +48,8 @@ Nhóm gồm 4 thành viên: Phan Ngọc Thức, Nguyễn Lê Minh Quân, Bùi Ph
 | Phần | Trọng tâm | Phụ trách |
 | :--- | :--- | :--- |
 | **1** | Kiến trúc Offline-First, SSOT, UDF & Process Death | **Tống Phúc Thiện** |
-| **2** | Room, Outbox Pattern & Conflict HTTP 409 | **Nguyễn Lê Minh Quân** |
-| **3** | Coroutines, `Mutex`, Flow & `callbackFlow` | **Phan Ngọc Thức** |
+| **2** | Room, Outbox Pattern & Conflict HTTP 409 | **Phan Ngọc Thức** |
+| **3** | Coroutines, `Mutex`, Flow & `callbackFlow` | **Nguyễn Lê Minh Quân** |
 | **4** | WorkManager bền bỉ, Edge Cases & Testing | **Bùi Phương Nam** |
 | **5** | Live Demo 5 kịch bản & Q&A | **Cả nhóm** |
 

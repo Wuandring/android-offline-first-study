@@ -3,10 +3,10 @@ layout: section
 ---
 
 # Phần 2: Room, Outbox & Conflict
-**Nguyễn Lê Minh Quân (24120219)**
+**Phan Ngọc Thức (24120228)**
 
 <!--
-Quân trình bày Phần 2: thiết kế bảng Room phục vụ đồng bộ, Outbox Pattern trong @Transaction, Safe Pull Merge và xử lý HTTP 409 Conflict.
+Thức trình bày Phần 2: thiết kế bảng Room phục vụ đồng bộ, Outbox Pattern trong @Transaction, Safe Pull Merge và xử lý HTTP 409 Conflict.
 -->
 
 ---

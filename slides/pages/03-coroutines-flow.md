@@ -3,10 +3,10 @@ layout: section
 ---
 
 # Phần 3: Coroutines & Flow
-**Phan Ngọc Thức (24120228)**
+**Nguyễn Lê Minh Quân (24120219)**
 
 <!--
-Thức trình bày Phần 3: Structured Concurrency, xử lý ngoại lệ, Mutex, Flow operators và callbackFlow.
+Quân trình bày Phần 3: Structured Concurrency, xử lý ngoại lệ, Mutex, Flow operators và callbackFlow.
 -->
 
 ---

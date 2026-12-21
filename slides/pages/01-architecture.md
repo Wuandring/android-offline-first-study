@@ -155,5 +155,5 @@ Riêng sự kiện hiện 1 lần (Snackbar) tách qua Channel + receiveAsFlow()
 Lời nói mẫu (~50s) + chuyển phần:
 Phân biệt xoay màn hình (ViewModel sống) với Process Death (OS kill app khi thiếu RAM, ViewModel bay sạch).
 Cách demo xử lý: dữ liệu nghiệp vụ nằm bền vững trong Room; trạng thái nhẹ như searchQuery, selectedFilter lưu qua savedStateHandle.getStateFlow(...).
-Chuyển phần: "Đó là kiến trúc và tầng UI. Bên dưới Room lưu gì và xử lý xung đột thế nào? Em xin nhường lại cho bạn Quân trình bày Phần 2."
+Chuyển phần: "Đó là kiến trúc và tầng UI. Bên dưới Room lưu gì và xử lý xung đột thế nào? Em xin nhường lại cho bạn Thức trình bày Phần 2."
 -->
