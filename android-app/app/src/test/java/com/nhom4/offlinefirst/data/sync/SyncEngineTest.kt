@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.nhom4.offlinefirst.data.local.AppDatabase
 import com.nhom4.offlinefirst.data.local.entity.OutboxOpType
 import com.nhom4.offlinefirst.data.local.entity.TaskEntity
+import com.nhom4.offlinefirst.data.local.entity.toDomain
 import com.nhom4.offlinefirst.data.remote.TaskApiService
 import com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
 import com.nhom4.offlinefirst.data.remote.dto.TaskDto
@@ -85,6 +86,8 @@ class SyncEngineTest {
             title = "Server Title v2",
             description = "Server Desc",
             priority = "HIGH",
+            isCompleted = true,
+            isDeleted = true,
             version = 2,
             updatedAt = 200L,
         )
@@ -106,6 +109,12 @@ class SyncEngineTest {
         val conflicted = db.taskDao().getById("t-2")
         assertEquals(SyncStatus.CONFLICT, conflicted?.syncStatus)
         assertEquals("Server Title v2", conflicted?.conflictServerTitle)
+        assertEquals(TaskPriority.HIGH, conflicted?.conflictServerPriority)
+        assertEquals(true, conflicted?.conflictServerIsCompleted)
+        assertEquals(TaskPriority.HIGH, conflicted?.toDomain()?.conflict?.serverPriority)
+        assertEquals(true, conflicted?.toDomain()?.conflict?.serverIsCompleted)
+        assertEquals(200L, conflicted?.conflictServerUpdatedAt)
+        assertEquals(true, conflicted?.conflictServerIsDeleted)
         assertEquals(2, conflicted?.conflictServerVersion)
         assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
     }
@@ -388,6 +397,53 @@ class SyncEngineTest {
         assertEquals(setOf(task.id), fakeApi.remoteTasks.keys)
         assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
         assertEquals(SyncStatus.SYNCED, db.taskDao().getById(task.id)?.syncStatus)
+    }
+
+    @Test
+    fun `cancellation after server UPDATE reconciles matching 409 on replay`() = runTest {
+        fakeApi.remoteTasks["lost-update-response"] = TaskDto(
+            id = "lost-update-response",
+            title = "Original",
+            description = "Before",
+            priority = "LOW",
+            isCompleted = false,
+            version = 1,
+            updatedAt = 100L,
+        )
+        val task = TaskEntity(
+            id = "lost-update-response",
+            title = "Updated",
+            description = "After",
+            priority = TaskPriority.HIGH,
+            isCompleted = true,
+            version = 1,
+            updatedAt = 200L,
+            syncStatus = SyncStatus.PENDING_UPDATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(task, OutboxOpType.UPDATE)
+        val cancellation = CancellationException("Worker stopped before receiving the response")
+        val interruptedApi = object : TaskApiService by fakeApi {
+            override suspend fun updateTask(
+                id: String,
+                request: com.nhom4.offlinefirst.data.remote.dto.UpdateTaskRequestDto,
+            ): TaskDto {
+                val result = fakeApi.updateTask(id, request)
+                if (fakeApi.updateCalls == 1) throw cancellation
+                return result
+            }
+        }
+        val engine = SyncEngine(db, db.taskDao(), db.outboxDao(), interruptedApi, Json)
+
+        assertEquals(cancellation, runCatching { engine.sync() }.exceptionOrNull())
+        assertEquals(task, db.taskDao().getById(task.id))
+        assertTrue(db.outboxDao().getAllPendingOrdered().isNotEmpty())
+
+        assertEquals(SyncResult.Success(pushedCount = 1, conflictCount = 0), engine.sync())
+        val synced = db.taskDao().getById(task.id)
+        assertEquals(SyncStatus.SYNCED, synced?.syncStatus)
+        assertEquals(2, synced?.version)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
+        assertEquals(2, fakeApi.updateCalls)
     }
 
     @Test(expected = CancellationException::class)

@@ -15,6 +15,7 @@ import com.nhom4.offlinefirst.data.remote.dto.CreateTaskRequestDto
 import com.nhom4.offlinefirst.data.remote.dto.UpdateTaskRequestDto
 import com.nhom4.offlinefirst.data.remote.dto.toSyncedEntity
 import com.nhom4.offlinefirst.domain.model.SyncStatus
+import com.nhom4.offlinefirst.domain.model.TaskPriority
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -180,8 +181,11 @@ class SyncEngine @Inject constructor(
             return PushOutcome.SYNCED
         } catch (e: HttpException) {
             if (e.code() == 409) {
-                handleVersionConflict(op, e)
-                return PushOutcome.CONFLICT
+                return if (handleVersionConflict(op, e, localTask)) {
+                    PushOutcome.SYNCED
+                } else {
+                    PushOutcome.CONFLICT
+                }
             }
             outboxDao.incrementRetry(op.opId, "HTTP ${e.code()}")
             throw e
@@ -202,25 +206,52 @@ class SyncEngine @Inject constructor(
             updatedAt != snapshot.updatedAt
 
     // #region sync-conflict-handling
-    private suspend fun handleVersionConflict(op: OutboxOperationEntity, error: HttpException) {
+    private suspend fun handleVersionConflict(
+        op: OutboxOperationEntity,
+        error: HttpException,
+        attemptedTask: TaskEntity,
+    ): Boolean {
         val rawBody = error.response()?.errorBody()?.string()
         val parsed = rawBody?.let {
             runCatching { json.decodeFromString<ConflictErrorDto>(it) }.getOrNull()
         }
         val serverTask = parsed?.serverTask
+        val alreadyApplied = op.opType == OutboxOpType.UPDATE &&
+            serverTask != null &&
+            serverTask.title == attemptedTask.title.trim() &&
+            serverTask.description == attemptedTask.description &&
+            serverTask.priority == attemptedTask.priority.name &&
+            serverTask.isCompleted == attemptedTask.isCompleted &&
+            !serverTask.isDeleted
         db.withTransaction {
             val current = taskDao.getById(op.taskId) ?: return@withTransaction
+            if (alreadyApplied && serverTask != null) {
+                if (!current.hasLocalMutationSince(attemptedTask)) {
+                    taskDao.upsert(serverTask.toSyncedEntity())
+                } else {
+                    taskDao.upsert(current.copy(version = serverTask.version))
+                }
+                outboxDao.deleteById(op.opId)
+                return@withTransaction
+            }
             taskDao.upsert(
                 current.copy(
                     syncStatus = SyncStatus.CONFLICT,
                     conflictServerTitle = serverTask?.title ?: current.title,
                     conflictServerDescription = serverTask?.description ?: current.description,
+                    conflictServerPriority = serverTask?.priority
+                        ?.let { runCatching { TaskPriority.valueOf(it) }.getOrNull() }
+                        ?: current.priority,
+                    conflictServerIsCompleted = serverTask?.isCompleted ?: current.isCompleted,
+                    conflictServerUpdatedAt = serverTask?.updatedAt ?: current.updatedAt,
+                    conflictServerIsDeleted = serverTask?.isDeleted ?: current.isDeleted,
                     conflictServerVersion = serverTask?.version ?: (current.version + 1),
                     lastSyncError = parsed?.message ?: "Phiên bản server mới hơn local",
                 )
             )
             outboxDao.deleteById(op.opId) // Chặn vòng lặp retry 409 vô tận
         }
+        return alreadyApplied
     }
     // #endregion sync-conflict-handling
 

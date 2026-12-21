@@ -21,6 +21,10 @@ data class TaskEntity(
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
     val conflictServerTitle: String? = null,
     val conflictServerDescription: String? = null,
+    val conflictServerPriority: TaskPriority? = null,
+    val conflictServerIsCompleted: Boolean? = null,
+    val conflictServerUpdatedAt: Long? = null,
+    val conflictServerIsDeleted: Boolean? = null,
     val conflictServerVersion: Int? = null,
     val lastSyncError: String? = null,
 )
@@ -36,6 +40,10 @@ fun TaskEntity.toDomain(): Task {
             serverTitle = conflictServerTitle,
             serverDescription = conflictServerDescription.orEmpty(),
             serverVersion = conflictServerVersion,
+            serverPriority = conflictServerPriority,
+            serverIsCompleted = conflictServerIsCompleted,
+            serverUpdatedAt = conflictServerUpdatedAt,
+            serverIsDeleted = conflictServerIsDeleted,
         )
     } else {
         null
