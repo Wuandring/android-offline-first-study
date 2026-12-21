@@ -27,7 +27,7 @@ layout: cover
 
 <div class="mt-8 bp-panel text-sm">
   <div class="grid grid-cols-2 gap-x-6 gap-y-1.5">
-    <div><strong>Phan Ngọc Thức</strong> (24120228) &mdash; <em>Nhóm trưởng</em></div>
+    <div><strong>Phan Ngọc Thức</strong> (24120228)</div>
     <div><strong>Tống Phúc Thiện</strong> (24120141)</div>
     <div><strong>Nguyễn Lê Minh Quân</strong> (24120219)</div>
     <div><strong>Bùi Phương Nam</strong> (24120502)</div>
@@ -37,7 +37,7 @@ layout: cover
 <!--
 Mở đầu (Thiện — ~1 phút):
 Chào thầy/cô và các bạn. Hôm nay nhóm em trình bày chuyên đề "Thiết kế kiến trúc ứng dụng Android Offline-First và xử lý bất đồng bộ nâng cao với Jetpack Architecture Components".
-Nhóm gồm 4 thành viên: Phan Ngọc Thức (nhóm trưởng), Nguyễn Lê Minh Quân, Bùi Phương Nam và em là Tống Phúc Thiện.
+Nhóm gồm 4 thành viên: Phan Ngọc Thức, Nguyễn Lê Minh Quân, Bùi Phương Nam và em là Tống Phúc Thiện.
 Điểm đặc biệt: toàn bộ code Kotlin trên slide được nhúng trực tiếp từ ứng dụng Android Demo đang chạy thật cùng Node.js Mock Server.
 -->
 
