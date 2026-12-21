@@ -232,10 +232,11 @@ class SyncEngine @Inject constructor(
             if (alreadyApplied && serverTask != null) {
                 if (!current.hasLocalMutationSince(attemptedTask)) {
                     taskDao.upsert(serverTask.toSyncedEntity())
+                    outboxDao.deleteByTaskId(op.taskId)
                 } else {
                     taskDao.upsert(current.copy(version = serverTask.version))
+                    outboxDao.deleteById(op.opId)
                 }
-                outboxDao.deleteById(op.opId)
                 return@withTransaction true
             }
             taskDao.upsert(
@@ -253,7 +254,7 @@ class SyncEngine @Inject constructor(
                     lastSyncError = parsed?.message ?: "Phiên bản server mới hơn local",
                 )
             )
-            outboxDao.deleteById(op.opId) // Chặn vòng lặp retry 409 vô tận
+            outboxDao.deleteByTaskId(op.taskId)
             false
         }
     }

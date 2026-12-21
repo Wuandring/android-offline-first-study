@@ -159,6 +159,7 @@ class OfflineFirstTaskRepository @Inject constructor(
                 updatedAt = srvUpdatedAt, isDeleted = srvIsDeleted,
                 syncStatus = SyncStatus.SYNCED,
             )
+            taskDao.deleteOutboxForTask(taskId)
             taskDao.upsert(synced)
             return@withContext
         }

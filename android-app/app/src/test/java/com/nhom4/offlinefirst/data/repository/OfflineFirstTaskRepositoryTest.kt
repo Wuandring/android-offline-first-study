@@ -138,5 +138,6 @@ class OfflineFirstTaskRepositoryTest {
         assertEquals(true, keptServer?.isDeleted)
         assertEquals(5, keptServer?.version)
         assertEquals(SyncStatus.SYNCED, keptServer?.syncStatus)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
     }
 }

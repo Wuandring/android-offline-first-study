@@ -363,6 +363,56 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `conflict with mid-flight edit removes stale replacement operation`() = runTest {
+        fakeApi.remoteTasks["t-race-conflict"] = TaskDto(
+            id = "t-race-conflict",
+            title = "Server v2",
+            description = "Server change",
+            priority = "HIGH",
+            isCompleted = true,
+            version = 2,
+            updatedAt = 200L,
+        )
+        val original = TaskEntity(
+            id = "t-race-conflict",
+            title = "Local v1",
+            description = "Original edit",
+            priority = TaskPriority.MEDIUM,
+            isCompleted = false,
+            version = 1,
+            updatedAt = 150L,
+            syncStatus = SyncStatus.PENDING_UPDATE,
+        )
+        db.taskDao().saveLocalMutationAndEnqueue(original, OutboxOpType.UPDATE)
+
+        val racingApi = object : TaskApiService by fakeApi {
+            override suspend fun updateTask(
+                id: String,
+                request: com.nhom4.offlinefirst.data.remote.dto.UpdateTaskRequestDto,
+            ): TaskDto {
+                db.taskDao().saveLocalMutationAndEnqueue(
+                    original.copy(title = "Mid-flight edit", updatedAt = 250L),
+                    OutboxOpType.UPDATE,
+                )
+                return fakeApi.updateTask(id, request)
+            }
+        }
+        val engine = SyncEngine(
+            db,
+            db.taskDao(),
+            db.outboxDao(),
+            racingApi,
+            Json { ignoreUnknownKeys = true },
+        )
+
+        val result = engine.sync()
+
+        assertEquals(SyncResult.Success(pushedCount = 0, conflictCount = 1), result)
+        assertEquals(SyncStatus.CONFLICT, db.taskDao().getById("t-race-conflict")?.syncStatus)
+        assertTrue(db.outboxDao().getAllPendingOrdered().isEmpty())
+    }
+
+    @Test
     fun `cancellation after server CREATE preserves the operation and replay is idempotent`() = runTest {
         val task = TaskEntity(
             id = "lost-response",
