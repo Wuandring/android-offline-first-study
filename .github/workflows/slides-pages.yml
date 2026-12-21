@@ -1,0 +1,54 @@
+name: Publish Slidev to GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'slides/**'
+      - 'android-app/app/src/**/*.kt'
+      - '.github/workflows/slides-pages.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slides-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: slides/package-lock.json
+      - run: npm ci
+        working-directory: slides
+      - name: Build slides and support direct slide links
+        working-directory: slides
+        run: |
+          npm run build -- --base "/${{ github.event.repository.name }}/" --without-notes
+          cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: slides/dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
