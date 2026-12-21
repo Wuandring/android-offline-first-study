@@ -6,7 +6,15 @@ layout: section
 **Phan Ngọc Thức (24120228)**
 
 <!--
-Thức trình bày Phần 2: thiết kế bảng Room phục vụ đồng bộ, Outbox Pattern trong @Transaction, Safe Pull Merge và xử lý HTTP 409 Conflict.
+*Khoảng 20 giây*
+
+Tiếp nối phần trình bày của bạn Thiện, em sẽ trình bày phần 2 về cách ứng dụng lưu trữ dữ liệu, đồng bộ dữ liệu và xử lý xung đột.
+
+Giả sử chúng ta đang sử dụng một ứng dụng quản lý công việc. Khi điện thoại mất mạng, chúng ta vẫn có thể thêm, sửa hoặc xóa công việc bình thường.
+
+Vậy những thay đổi đó được lưu ở đâu? Khi có mạng trở lại thì ứng dụng biết phải đồng bộ những gì? Và nếu dữ liệu trên server cũng đã thay đổi thì sao?
+
+Đó là ba vấn đề chính mà phần này sẽ giải quyết.
 -->
 
 ---
@@ -34,7 +42,27 @@ Thức trình bày Phần 2: thiết kế bảng Room phục vụ đồng bộ, 
 </div>
 
 <!--
-Giải thích vì sao không dùng AutoIncrement Int làm Primary Key: 2 máy tạo offline sẽ trùng ID=1 trên server; Client UUID giúp POST idempotent khi retry.
+*Khoảng 50 giây*
+
+Đầu tiên, nhóm em sử dụng Room để lưu trữ dữ liệu trực tiếp trên điện thoại.
+
+Mọi người có thể hiểu Room giúp ứng dụng làm việc với cơ sở dữ liệu nằm ngay trong thiết bị, nên ngay cả khi mất mạng, ứng dụng vẫn có thể truy cập dữ liệu.
+
+Tuy nhiên, đối với một ứng dụng Offline-First, ngoài những thông tin cơ bản như tên và mô tả công việc, nhóm em cần lưu thêm một số trường để phục vụ đồng bộ.
+
+*Chỉ vào các trường bên trái slide.*
+
+Thứ nhất là ID. Nhóm em sử dụng UUID do chính điện thoại tạo ra để hạn chế trường hợp hai thiết bị tạo công việc bị trùng ID khi đang offline.
+
+Thứ hai là version, tức phiên bản dữ liệu, giúp phát hiện công việc đã bị người khác chỉnh sửa hay chưa.
+
+Thứ ba là isDeleted, dùng để đánh dấu công việc đã bị xóa, để sau này còn thông báo cho server biết.
+
+Thứ tư là syncStatus, cho biết công việc đã đồng bộ, đang chờ đồng bộ hay đang bị xung đột.
+
+Cuối cùng là nhóm trường conflictServer, dùng để lưu lại bản dữ liệu trên server khi xảy ra xung đột, giúp người dùng có thể so sánh hai phiên bản.
+
+Sau khi đã có cấu trúc lưu trữ như vậy, chúng ta sẽ xem ứng dụng thực hiện việc đọc và ghi dữ liệu như thế nào.
 -->
 
 ---
@@ -61,7 +89,27 @@ Giải thích vì sao không dùng AutoIncrement Int làm Primary Key: 2 máy t�
 </div>
 
 <!--
-Nếu ghi Task xong mà app crash trước khi kịp ghi Outbox, dữ liệu sẽ kẹt mãi trên máy. @Transaction đảm bảo cả hai cùng thành công hoặc cùng rollback.
+*Khoảng 45 giây*
+
+Ở đây chúng ta chia thành hai trường hợp là đọc và ghi dữ liệu.
+
+*Chỉ sang bên trái — Read.*
+
+Khi người dùng mở ứng dụng, ứng dụng sẽ lấy dữ liệu có sẵn trong Room để hiển thị ngay.
+
+Sau đó, nếu có kết nối mạng, ứng dụng sẽ lấy dữ liệu mới từ server về cập nhật vào Room. Khi Room thay đổi, giao diện cũng tự động cập nhật thông qua Flow.
+
+Nhờ vậy người dùng không phải nhìn màn hình loading mỗi lần mở ứng dụng.
+
+*Chỉ sang bên phải — Write.*
+
+Còn khi ghi dữ liệu, ví dụ em tạo một công việc tên là “Làm bài tập Android”, ứng dụng sẽ lưu ngay vào Room và hiển thị lên giao diện.
+
+Nếu lúc đó đang mất mạng, công việc sẽ được gắn nhãn “Chờ đồng bộ”.
+
+Cách làm này được gọi là Optimistic UI, tức là giao diện phản hồi ngay sau thao tác của người dùng mà không cần đợi server trả kết quả.
+
+Nhưng có một vấn đề là khi mạng trở lại, làm sao ứng dụng nhớ được trước đó người dùng đã thực hiện những thao tác nào?
 -->
 
 ---
@@ -90,7 +138,27 @@ Nếu ghi Task xong mà app crash trước khi kịp ghi Outbox, dữ liệu s�
 </div>
 
 <!--
-Giải thích cấu trúc OutboxOperationEntity và quy tắc coalescing giúp tiết kiệm băng thông, tránh lỗi DELETE bản ghi chưa từng tồn tại trên server.
+*Khoảng 55 giây*
+
+Để giải quyết vấn đề vừa rồi, nhóm em sử dụng Outbox Pattern.
+
+Mọi người có thể hình dung Outbox giống như hộp thư chờ gửi trong Gmail. Khi chưa có mạng, thư sẽ nằm trong hộp chờ gửi. Khi có mạng trở lại, hệ thống sẽ gửi những thư đó đi.
+
+Trong ứng dụng của nhóm em cũng tương tự. Mỗi khi người dùng thêm, sửa hoặc xóa công việc, ứng dụng sẽ ghi nhận thao tác đó vào một bảng có tên là outbox_operations.
+
+Bảng này lưu loại thao tác, số lần gửi lại và lỗi gần nhất nếu có.
+
+*Chỉ vào ô Coalescing phía dưới.*
+
+Ngoài ra nhóm em còn áp dụng một kỹ thuật gọi là Coalescing, có thể hiểu đơn giản là gộp hoặc loại bỏ những thao tác không cần thiết.
+
+Ví dụ khi đang mất mạng, em tạo một công việc, sau đó em lại xóa chính công việc đó trước khi đồng bộ.
+
+Vì server chưa từng biết công việc này tồn tại nên chúng ta có thể xóa luôn dữ liệu và lệnh đang chờ trên điện thoại.
+
+Kết quả là không cần gọi API lần nào, vừa tiết kiệm tài nguyên vừa tránh những lỗi không cần thiết.
+
+Tuy nhiên, lúc này chúng ta có hai bảng cần cập nhật cùng lúc. Vậy nếu ứng dụng bị tắt đột ngột trong quá trình ghi thì sao?
 -->
 
 ---
@@ -116,7 +184,23 @@ Giải thích cấu trúc OutboxOperationEntity và quy tắc coalescing giúp t
 </div>
 
 <!--
-saveLocalMutationAndEnqueue là trái tim đảm bảo tính toàn vẹn giữa bảng tasks và outbox_operations.
+*Khoảng 45 giây*
+
+Giả sử em vừa tạo một công việc. Ứng dụng đã lưu thành công vào bảng Task nhưng chưa kịp ghi vào bảng Outbox thì bị crash.
+
+Khi mở lại ứng dụng, công việc vẫn hiển thị trên điện thoại, nhưng hệ thống lại không biết rằng công việc đó cần được gửi lên server.
+
+Để tránh trường hợp này, nhóm em sử dụng Transaction của Room.
+
+*Chỉ vào đoạn code bên phải.*
+
+Ở đây, hàm saveLocalMutationAndEnqueue được đánh dấu bằng annotation Transaction.
+
+Nguyên tắc của nó là All-or-Nothing, nghĩa là hoặc cả hai thao tác cùng thành công, hoặc nếu một thao tác thất bại thì toàn bộ thay đổi trong transaction sẽ được hoàn tác.
+
+Ngoài ra, nếu một công việc đang chờ tạo mà người dùng tiếp tục chỉnh sửa, hệ thống vẫn chỉ cần giữ một lệnh CREATE với dữ liệu mới nhất.
+
+Như vậy dữ liệu đã được lưu an toàn trên thiết bị. Tiếp theo là quá trình đồng bộ khi có mạng trở lại.
 -->
 
 ---
@@ -137,7 +221,25 @@ flowchart LR
 </div>
 
 <!--
-Mọi thao tác ghi đều commit Room + Outbox trước, rồi SyncEngine đẩy tuần tự từng lệnh FIFO trong syncMutex.withLock.
+*Khoảng 45 giây*
+
+*Chỉ theo sơ đồ từ trái sang phải.*
+
+Quá trình đồng bộ của nhóm em được chia thành hai pha. Pha đầu tiên là Push, tức là đẩy những thay đổi từ điện thoại lên server.
+
+Nhìn từ trái sang phải của sơ đồ, khi người dùng tạo hoặc chỉnh sửa công việc, dữ liệu sẽ được lưu vào Room và Outbox trong cùng một Transaction.
+
+Sau đó giao diện hiển thị trạng thái Pending, tức là đang chờ đồng bộ.
+
+Khi có kết nối mạng, SyncEngine sẽ lấy lần lượt các thao tác trong Outbox và gọi API tương ứng. Lệnh nào vào trước sẽ được xử lý trước.
+
+*Chỉ vào hai nhánh cuối sơ đồ.*
+
+Nếu server trả về mã thành công như 200 hoặc 201, ứng dụng sẽ chuyển trạng thái sang SYNCED và xóa lệnh đã xử lý khỏi Outbox.
+
+Còn nếu server trả về mã 409, tức là dữ liệu đang bị xung đột, ứng dụng sẽ lưu lại thông tin xung đột để xử lý riêng.
+
+Chi tiết về lỗi 409 em sẽ trình bày ở những slide tiếp theo.
 -->
 
 ---
@@ -157,7 +259,29 @@ flowchart LR
 </div>
 
 <!--
-Khi Pull về tuyệt đối không ghi đè dòng PENDING_* hoặc CONFLICT; ngoài ra bước pushOperation cũng đối chiếu snapshot để không mất chỉnh sửa phát sinh lúc request đang bay.
+*Khoảng 45 giây*
+
+Sau khi đẩy dữ liệu lên server, chúng ta đến pha thứ hai là Pull, tức là lấy dữ liệu mới từ server về điện thoại.
+
+Tuy nhiên, nếu cứ lấy toàn bộ dữ liệu trên server ghi đè xuống điện thoại thì có thể làm mất những thay đổi mà người dùng vừa thực hiện.
+
+Ví dụ trên server đang có công việc tên là “Làm bài tập”, nhưng em vừa sửa trên điện thoại thành “Làm bài tập Android” và chưa kịp đồng bộ.
+
+Nếu lúc này ứng dụng lấy bản cũ từ server về ghi đè thì phần chỉnh sửa của em sẽ bị mất.
+
+*Chỉ vào hình thoi giữa sơ đồ.*
+
+Vì vậy, trước khi cập nhật, ứng dụng sẽ kiểm tra trạng thái của từng công việc.
+
+Nếu công việc đã đồng bộ thì có thể cập nhật từ server.
+
+Nếu đang chờ đồng bộ hoặc đang có xung đột thì giữ nguyên dữ liệu trên điện thoại.
+
+Còn nếu đây là công việc mới chưa có trên thiết bị thì ứng dụng sẽ thêm vào Room.
+
+Đây chính là cơ chế Safe Pull Merge.
+
+Vậy trong trường hợp cả điện thoại và server đều chỉnh sửa cùng một công việc thì chúng ta nên giữ phiên bản nào?
 -->
 
 ---
@@ -176,7 +300,25 @@ Khi Pull về tuyệt đối không ghi đè dòng PENDING_* hoặc CONFLICT; ng
 </div>
 
 <!--
-So sánh 4 chiến lược để hội đồng thấy nhóm hiểu đánh đổi chứ không chọn bừa Last-Write-Wins.
+*Khoảng 60 giây*
+
+Giả sử em và một bạn khác cùng chỉnh sửa một công việc. Em sửa trên điện thoại khi đang mất mạng, còn bạn kia đã sửa và lưu thành công lên server.
+
+Khi em kết nối mạng trở lại, hệ thống sẽ có hai phiên bản khác nhau của cùng một công việc. Đây được gọi là Conflict, hay xung đột dữ liệu.
+
+Để giải quyết vấn đề này, có bốn hướng tiếp cận phổ biến.
+
+*Chỉ lần lượt từng dòng trong bảng.*
+
+Cách thứ nhất là Last-Write-Wins, ai sửa sau thì lấy dữ liệu của người đó. Cách này đơn giản nhưng có thể làm mất dữ liệu, đặc biệt khi đồng hồ giữa các thiết bị bị lệch.
+
+Cách thứ hai là Server-Wins hoặc Client-Wins, tức là luôn ưu tiên một phía. Cách này dễ triển khai nhưng có thể ghi đè mất những chỉnh sửa quan trọng của phía còn lại.
+
+Cách thứ ba là Optimistic Locking, tức là kiểm tra phiên bản dữ liệu trước khi cho phép cập nhật.
+
+Cách cuối cùng là gộp dữ liệu theo từng trường hoặc sử dụng các cấu trúc dữ liệu hỗ trợ đồng bộ như CRDT. Cách này linh hoạt hơn nhưng việc triển khai cũng phức tạp hơn.
+
+Trong ứng dụng này, nhóm em lựa chọn Optimistic Locking vì có thể phát hiện sự khác biệt về phiên bản và cho phép người dùng chủ động quyết định giữ dữ liệu nào.
 -->
 
 ---
@@ -202,7 +344,31 @@ So sánh 4 chiến lược để hội đồng thấy nhóm hiểu đánh đổi
 </div>
 
 <!--
-handleVersionConflict lưu snapshot bản server vào Room và xóa outbox operation để chặn vòng lặp retry 409 vô tận.
+*Khoảng 50 giây*
+
+*Nói chậm ở đoạn so sánh phiên bản 1 và 2.*
+
+Để giải thích rõ hơn về Optimistic Locking, em sẽ lấy một ví dụ cụ thể.
+
+Ban đầu, điện thoại và server đều đang có một công việc ở phiên bản số 1.
+
+Sau đó điện thoại của em mất mạng. Trong thời gian này, một người khác chỉnh sửa công việc trên server, khiến phiên bản trên server tăng lên số 2.
+
+Trong khi đó, em vẫn đang chỉnh sửa dựa trên phiên bản số 1.
+
+Khi có mạng trở lại, điện thoại gửi yêu cầu cập nhật lên server và thông báo rằng em đang chỉnh sửa dựa trên phiên bản số 1.
+
+Server kiểm tra thấy phiên bản hiện tại đã là số 2 nên từ chối cập nhật và trả về mã HTTP 409 Conflict.
+
+*Chỉ vào đoạn code.*
+
+Khi nhận được lỗi này, SyncEngine sẽ thực hiện ba việc.
+
+Đầu tiên là lấy dữ liệu mới nhất mà server trả về, tiếp theo là lưu dữ liệu đó vào Room và đánh dấu trạng thái CONFLICT.
+
+Cuối cùng là xóa lệnh đang chờ khỏi Outbox.
+
+Lý do phải xóa là vì đây là lỗi xung đột phiên bản. Nếu cứ gửi lại cùng một yêu cầu thì server vẫn sẽ từ chối, dẫn đến việc thử lại vô tận.
 -->
 
 ---
@@ -228,7 +394,25 @@ handleVersionConflict lưu snapshot bản server vào Room và xóa outbox opera
 </div>
 
 <!--
-Khi chọn KEEP_LOCAL hoặc MERGE_BOTH, code cập nhật version = serverVersion và đẩy lại kèm forceOverwrite = true.
+*Khoảng 50 giây*
+
+Sau khi phát hiện xung đột, ứng dụng sẽ hiển thị cả hai phiên bản để người dùng so sánh và đưa ra quyết định.
+
+Ví dụ trên điện thoại của em, công việc có tên là “Làm bài tập Android”, còn trên server đã được đổi thành “Làm bài tập Kotlin”.
+
+Lúc này người dùng có ba lựa chọn.
+
+*Chỉ vào từng lựa chọn.*
+
+Thứ nhất là KEEP_SERVER, tức là chấp nhận bản trên server. Khi đó tên công việc sẽ là “Làm bài tập Kotlin”.
+
+Thứ hai là KEEP_LOCAL, tức là giữ bản trên điện thoại. Khi đó ứng dụng sẽ gửi lại yêu cầu ghi đè lên server với nội dung “Làm bài tập Android”.
+
+Thứ ba là MERGE_BOTH, tức là gộp nội dung của cả hai phiên bản. Trong ứng dụng demo, nhóm em thực hiện bằng cách ghép hai tiêu đề và giữ lại nội dung mô tả của hai phía.
+
+Với hai lựa chọn cuối, ứng dụng sẽ cập nhật lại phiên bản dữ liệu và tạo một lệnh đồng bộ mới để gửi lên server.
+
+Như vậy, người dùng có thể chủ động lựa chọn cách xử lý phù hợp với nhu cầu của mình.
 -->
 
 ---
@@ -261,5 +445,27 @@ flowchart TB
 </div>
 
 <!--
-RemoteMediator vẫn tuân thủ SSOT: không trả data trực tiếp lên UI mà lưu vào Room để PagingSource tự invalidate.
+*Khoảng 40 giây*
+
+Cuối cùng là hướng mở rộng khi ứng dụng có số lượng dữ liệu lớn.
+
+Với ứng dụng quản lý công việc của nhóm em hiện tại, số lượng dữ liệu tương đối nhỏ nên sử dụng Room kết hợp với Flow là đủ.
+
+Tuy nhiên, nếu chúng ta xây dựng một ứng dụng như Facebook hoặc Shopee với hàng chục nghìn bài viết hay sản phẩm, việc tải toàn bộ dữ liệu cùng lúc sẽ tốn bộ nhớ và làm ứng dụng chậm đi.
+
+Trong trường hợp đó, chúng ta có thể sử dụng Paging 3 để chia dữ liệu thành từng trang. Khi người dùng cuộn xuống, ứng dụng mới tải thêm dữ liệu cần thiết.
+
+*Chỉ vào sơ đồ bên trái.*
+
+RemoteMediator sẽ đóng vai trò trung gian, lấy dữ liệu từ server về và lưu vào Room. Giao diện vẫn tiếp tục đọc dữ liệu từ Room.
+
+Nhờ vậy, dù có mở rộng sang phân trang thì kiến trúc Single Source of Truth mà bạn Thiện đã trình bày ở phần đầu vẫn được giữ nguyên.
+
+*Kết thúc và chuyển cho Quân.*
+
+Tóm lại, trong phần 2, Room giúp lưu trữ dữ liệu trên thiết bị, Outbox giúp ghi nhớ những thao tác cần đồng bộ, còn Optimistic Locking giúp phát hiện và xử lý xung đột dữ liệu.
+
+Vậy làm thế nào để các tác vụ đồng bộ này có thể chạy nền, chạy đồng thời mà vẫn đảm bảo giao diện hoạt động mượt mà?
+
+Sau đây em xin nhường lại cho bạn Quân trình bày phần 3 về Coroutines và Flow.
 -->
