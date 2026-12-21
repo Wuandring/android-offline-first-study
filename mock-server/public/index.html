@@ -230,7 +230,9 @@
     <header>
       <div>
         <h1>Offline-First Sync Control Panel</h1>
-        <p class="subtitle">Mock Backend cho Android Demo &bull; Emulator URL: <code>http://10.0.2.2:3000/</code></p>
+        <p class="subtitle" id="server-urls">
+          Emulator: <code>http://10.0.2.2:3000/</code> &bull; USB: <code>http://127.0.0.1:3000/</code>
+        </p>
       </div>
       <div class="controls">
         <button class="danger" onclick="resetServer()">Reset dữ liệu mẫu</button>
@@ -306,7 +308,14 @@
     }
 
     function render(data) {
-      const { tasks, config, logs } = data;
+      const { tasks, config, logs, lanUrls = [] } = data;
+      const urlsEl = document.getElementById('server-urls');
+      if (urlsEl) {
+        const lanText = lanUrls.length
+          ? ` &bull; Điện thoại (Wi-Fi): ${lanUrls.map((u) => `<code>${escapeHtml(u)}</code>`).join(' ')}`
+          : '';
+        urlsEl.innerHTML = `Emulator: <code>http://10.0.2.2:3000/</code> &bull; USB (<code>adb reverse</code>): <code>http://127.0.0.1:3000/</code>${lanText}`;
+      }
       document.getElementById('mode-normal').classList.toggle('active', config.failureMode === 'NONE' && config.latencyMs === 0);
       document.getElementById('mode-slow').classList.toggle('active', config.failureMode === 'NONE' && config.latencyMs > 0);
       document.getElementById('mode-500').classList.toggle('active', config.failureMode === 'HTTP_500');

@@ -55,6 +55,21 @@ cd android-app
 * APK debug được xuất ra tại: `android-app/app/build/outputs/apk/debug/app-debug.apk`.
 * Báo cáo Unit Test HTML tại: `android-app/app/build/reports/tests/testDebugUnitTest/index.html`.
 
+### Chạy & Demo trên điện thoại thật
+
+1. **Cách 1 — Cắm cáp USB (khuyên dùng khi thuyết trình, không lo Wi-Fi chặn cổng):**
+   * Bật **USB Debugging** trên điện thoại, cắm cáp vào máy tính.
+   * Chuyển tiếp cổng `3000` từ điện thoại về máy tính và cài APK:
+     ```powershell
+     & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:3000 tcp:3000
+     & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r android-app\app\build\outputs\apk\debug\app-debug.apk
+     ```
+   * Mở app, chạm biểu tượng **Cài đặt (⚙️)** trên TopBar &rarr; chọn preset **USB** (`http://127.0.0.1:3000/`) &rarr; bấm **Kiểm tra kết nối** &rarr; **Lưu & Đồng bộ**.
+
+2. **Cách 2 — Qua Wi-Fi LAN (cùng mạng Wi-Fi):**
+   * Chạy `npm start` trong `mock-server/` và copy URL `Physical Phone (Wi-Fi LAN)` (dạng `http://192.168.x.x:3000/`) hiện trên terminal hoặc Web Control Panel.
+   * Mở app trên điện thoại &rarr; chạm biểu tượng **Cài đặt (⚙️)** &rarr; dán URL đó &rarr; bấm **Kiểm tra kết nối** &rarr; **Lưu & Đồng bộ** *(bản debug đã bật cleartext HTTP cho LAN; nếu bị Windows Firewall chặn, cho phép Node.js qua Private Network).*
+
 ---
 
 ## 3. Chạy & Build Slide thuyết trình (`slides/`)

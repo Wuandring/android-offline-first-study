@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -101,6 +102,19 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function getLanUrls(port) {
+  const urls = [];
+  const nets = os.networkInterfaces();
+  for (const entries of Object.values(nets)) {
+    for (const net of entries || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        urls.push(`http://${net.address}:${port}/`);
+      }
+    }
+  }
+  return [...new Set(urls)];
+}
+
 export function createServer() {
   let tasks = cloneSeeds();
   let config = {
@@ -158,7 +172,9 @@ export function createServer() {
 
     // Admin routes (never subject to fault injection)
     if (pathname === '/api/admin/state' && method === 'GET') {
-      sendJson(res, 200, { tasks, config, logs });
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : Number(process.env.PORT || 3000);
+      sendJson(res, 200, { tasks, config, logs, lanUrls: getLanUrls(port) });
       return;
     }
 
@@ -367,5 +383,10 @@ if (isDirectRun) {
   server.listen(port, host, () => {
     console.log(`Offline-First Mock Server running at http://localhost:${port}`);
     console.log(`Android Emulator URL: http://10.0.2.2:${port}/`);
+    console.log(`USB (adb reverse tcp:${port} tcp:${port}): http://127.0.0.1:${port}/`);
+    const lanUrls = getLanUrls(port);
+    if (lanUrls.length > 0) {
+      console.log(`Physical Phone (Wi-Fi LAN): ${lanUrls.join(' | ')}`);
+    }
   });
 }

@@ -2,107 +2,114 @@
 layout: section
 ---
 
-# Phần 1: Kiến trúc Offline-First & Single Source of Truth
-**Phụ trách: Thành viên 1 (Team Lead & Architecture)**
+# Phần 1: Kiến trúc & SSOT
+**Tống Phúc Thiện (24120141)**
 
 <!--
-TV 1 bắt đầu Phần 1: Đặt vấn đề tại sao app di động hiện đại không thể giả định lúc nào cũng có mạng 4G/Wi-Fi ổn định, và cách thiết kế kiến trúc MAD chuẩn Google để giải quyết bài toán này.
+Thiện chuyển vào Phần 1: vì sao app di động không thể giả định lúc nào cũng có mạng ổn định, và kiến trúc Offline-First của Google giải quyết thế nào.
 -->
 
 ---
 
-# Tư duy Offline-First vs. Online-First & Cache-First
+# Offline-First vs. Online-First & Cache-First
 
-| Tiêu chí | Online-First | Cache-First (HTTP Cache) | Offline-First (SSOT + Outbox) |
+| Tiêu chí | Online-First | Cache-First | Offline-First |
 | :--- | :--- | :--- | :--- |
-| **Nguồn dữ liệu cho UI** | Trả trực tiếp từ API | API ưu tiên, fallback cache | **100% từ Local DB (Room)** |
-| **Đọc khi mất mạng** | Lỗi màn hình trắng | Chỉ xem được URL cũ | **Đọc, tìm kiếm, lọc bình thường** |
-| **Ghi khi mất mạng** | Chặn thao tác / báo lỗi | Không hỗ trợ ghi | **Optimistic UI + xếp hàng Outbox** |
-| **Mô hình nhất quán** | Strong Consistency | Weak / Stale Cache | **Eventual Consistency** |
-| **Độ phức tạp** | Thấp | Trung bình | Cao (cần xử lý xung đột & sync) |
+| **Nguồn UI** | API | API → Cache | **100% Room DB** |
+| **Đọc offline** | Lỗi | Xem bản cũ | **Đầy đủ** |
+| **Ghi offline** | Chặn | Không hỗ trợ | **Optimistic + Outbox** |
+| **Nhất quán** | Strong | Stale cache | **Eventual** |
 
-<div class="bp-callout mt-4">
-  <strong>Đánh đổi cốt lõi (Trade-off):</strong> Offline-First chấp nhận <em>Eventual Consistency</em> (nhất quán sau cùng) để đổi lấy trải nghiệm tức thì (zero-latency UI) và khả năng làm việc liên tục không phụ thuộc kết nối.
+<div class="bp-callout mt-6">
+  Đánh đổi <strong>Eventual Consistency</strong> lấy <strong>UI tức thì</strong> &amp; <strong>không mất dữ liệu</strong>.
 </div>
 
 <!--
-Nhấn mạnh sự khác biệt giữa "cache HTTP cho có" và "Offline-First thực thụ": Offline-First không chỉ đọc offline mà còn cho phép TẠO, SỬA, XÓA offline an toàn rồi đồng bộ sau.
+Lời nói mẫu (~50s):
+Thực tế app hay mất mạng (thang máy, tầng hầm). Online-First mất mạng là quay tròn/lỗi. Cache-First khá hơn vì đọc lại được bản cũ nhưng không tạo/sửa được.
+Offline-First đọc 100% từ Room DB, cho phép tạo/sửa/xóa offline rồi xếp hàng đồng bộ sau.
+Đánh đổi: dữ liệu máy và server lệch nhau tạm thời (Eventual Consistency) để đổi lấy trải nghiệm tức thì.
 -->
 
 ---
 
-# Kiến trúc Modern Android Development (MAD) phân tầng
+# Kiến trúc MAD phân tầng
 
 ```mermaid
 flowchart LR
-    UI["UI Layer<br/>(Compose + collectAsStateWithLifecycle)"] -->|"User Actions"| VM["TaskListViewModel<br/>(UDF + SavedStateHandle)"]
-    VM -->|"Observe Flow"| UC["Domain UseCases<br/>(ObserveTasks / ResolveConflict)"]
-    UC -->|"Interface"| REPO["OfflineFirstTaskRepository<br/>(SSOT Coordinator)"]
-    REPO -->|"Reactive Flow / @Transaction"| ROOM[("Room DB<br/>tasks + outbox_operations")]
-    REPO -->|"Enqueue"| WM["WorkManager<br/>(SyncWorker)"]
-    WM -->|"Mutex Lock"| ENGINE["SyncEngine<br/>(Push Outbox -> Pull Merge)"]
-    ENGINE <-->|"Retrofit + OkHttp"| API["REST API<br/>(Mock Server / Optimistic Lock)"]
-    ENGINE <-->|"Update & Merge"| ROOM
+    UI["Compose UI<br/>collectAsStateWithLifecycle"] --> VM["ViewModel<br/>UDF + SavedStateHandle"]
+    VM --> UC["Domain<br/>UseCases"]
+    UC --> REPO["Repository<br/>SSOT"]
+    REPO --> ROOM[("Room DB<br/>tasks + outbox")]
+    REPO --> WM["WorkManager"]
+    WM --> ENGINE["SyncEngine<br/>Mutex"]
+    ENGINE <--> API["REST API"]
+    ENGINE <--> ROOM
 ```
 
-<div class="mt-3 text-sm text-slate-600">
-  Nguyên tắc phụ thuộc: <strong>UI Layer &rarr; Domain Layer &larr; Data Layer</strong>. Domain không phụ thuộc Android SDK hay Room/Retrofit, giúp dễ test và bảo trì.
+<div class="mt-5 text-center text-base font-semibold text-slate-700">
+  UI Layer &nbsp;&rarr;&nbsp; Domain Layer (thuần Kotlin) &nbsp;&larr;&nbsp; Data Layer
 </div>
 
 <!--
-Chỉ rõ mũi tên trên sơ đồ: UI chỉ quan sát dữ liệu từ Room thông qua Repository, không bao giờ nhận trực tiếp DTO từ Retrofit trả về để hiển thị lên màn hình.
+Lời nói mẫu (~45s):
+Chỉ từ trái sang phải trên sơ đồ:
+- UI Compose quan sát ViewModel bằng collectAsStateWithLifecycle().
+- Domain thuần Kotlin, không dính Android SDK/Room/Retrofit nên dễ test.
+- OfflineFirstTaskRepository điều phối Room (tasks + outbox_operations), WorkManager và SyncEngine nói chuyện với API.
 -->
 
 ---
 
-# Single Source of Truth (SSOT) hoạt động thế nào?
+# Single Source of Truth (SSOT)
 
-<div class="grid grid-cols-2 gap-4 mt-2">
+<div class="grid grid-cols-2 gap-6 mt-4">
 <div class="bp-panel">
-  <h2>Sai lầm phổ biến (Dual Source)</h2>
-  <ul class="mt-2 space-y-1.5">
-    <li>UI hiển thị danh sách từ API response.</li>
-    <li>Đồng thời đọc/ghi một bản copy khác trong DB.</li>
-    <li>Dễ lệch dữ liệu giữa màn hình danh sách và màn hình chi tiết.</li>
-    <li>Khi vừa sửa offline vừa pull API, UI bị giật hoặc mất dữ liệu.</li>
+  <h2>Dual Source (dễ lỗi)</h2>
+  <ul class="mt-2 space-y-2">
+    <li>UI hiển thị thẳng từ API</li>
+    <li>Song song lưu bản khác ở DB</li>
+    <li>Lệch dữ liệu khi sửa offline</li>
   </ul>
 </div>
 <div class="bp-panel" style="border-color: var(--bp-teal);">
-  <h2>Chuẩn SSOT với Room</h2>
-  <ul class="mt-2 space-y-1.5">
-    <li><span class="bp-badge bp-badge-teal">1 nguồn duy nhất</span> UI chỉ subscribe <code>Flow&lt;List&lt;Task&gt;&gt;</code> từ Room.</li>
-    <li>Dữ liệu từ Network <strong>chỉ ghi vào Room</strong>, không trả thẳng lên UI.</li>
-    <li>Mọi thay đổi cục bộ hoặc từ Server đều tự động đẩy qua Room reactive stream.</li>
-    <li>Đảm bảo đồng nhất dữ liệu trên toàn bộ ứng dụng.</li>
+  <h2>SSOT (Room)</h2>
+  <ul class="mt-2 space-y-2">
+    <li>UI chỉ nghe <code>Flow</code> từ Room</li>
+    <li>API ghi vào Room, không đẩy lên UI</li>
+    <li>Đồng nhất toàn ứng dụng</li>
   </ul>
 </div>
 </div>
 
-<div class="bp-callout mt-4">
-  <strong>Quy tắc vàng SSOT:</strong> Network là nguồn đồng bộ (<em>source of sync</em>), không phải nguồn hiển thị (<em>source of truth</em>).
+<div class="bp-callout mt-6 text-center text-base">
+  <strong>Network</strong> là nguồn đồng bộ &nbsp;&bull;&nbsp; <strong>Room</strong> là nguồn hiển thị
 </div>
 
 <!--
-Giải thích rõ câu chốt: Network chỉ là kênh đồng bộ với backend; Room mới là Single Source of Truth cho toàn bộ giao diện.
+Lời nói mẫu (~45s):
+Sai lầm phổ biến là để UI vừa lấy API vừa lưu DB → sửa offline rồi pull API về rất dễ lệch/giật UI.
+Với SSOT, UI chỉ subscribe một Flow duy nhất từ Room. Network chỉ ghi vào Room, Room tự phát ra danh sách mới cho UI.
+Câu chốt: Network là nguồn đồng bộ, Room mới là nguồn hiển thị.
 -->
 
 ---
 
-# Unidirectional Data Flow (UDF) & Modeling UI State
+# UDF & Modeling UI State
 
-<div class="grid grid-cols-12 gap-4 items-start">
-<div class="col-span-5 space-y-2">
+<div class="grid grid-cols-12 gap-5 items-start mt-2">
+<div class="col-span-5 space-y-3">
   <div class="bp-panel">
     <h2>1. Immutable UiState</h2>
-    <p>Gộp toàn bộ trạng thái màn hình (<code>tasks</code>, <code>isOnline</code>, <code>syncSummary</code>, <code>filter</code>) vào 1 <code>data class</code> bất biến duy nhất.</p>
+    <p>1 <code>data class</code> duy nhất cho cả màn hình.</p>
   </div>
   <div class="bp-panel">
-    <h2>2. Tách One-off Events</h2>
-    <p>Snackbar / Navigation phát qua <code>Channel</code> + <code>receiveAsFlow()</code>, không nhét vào UiState để tránh lặp khi xoay màn hình.</p>
+    <h2>2. One-off Events (<code>Channel</code>)</h2>
+    <p>Tách Snackbar tránh lặp khi xoay máy.</p>
   </div>
   <div class="bp-panel">
-    <h2>3. Ngữ nghĩa trạng thái rõ ràng</h2>
-    <p>Phân biệt <code>Offline</code>, <code>Pending</code>, <code>Syncing</code> và <code>Conflict</code> trực quan trên UI.</p>
+    <h2>3. Ngữ nghĩa rõ</h2>
+    <p><code>Offline</code> &bull; <code>Pending</code> &bull; <code>Conflict</code></p>
   </div>
 </div>
 <div class="col-span-7">
@@ -113,34 +120,40 @@ Giải thích rõ câu chốt: Network chỉ là kênh đồng bộ với backen
 </div>
 
 <!--
-Code bên phải là code thật từ file TaskListUiState.kt trong demo app. Nhấn mạnh lý do tách TaskUiEvent ra khỏi TaskListUiState: tránh bug hiển thị lại Snackbar sau configuration change.
+Lời nói mẫu (~50s):
+Code bên phải lấy trực tiếp từ TaskListUiState.kt.
+Mọi trạng thái màn hình gom vào 1 data class bất biến TaskListUiState.
+Riêng sự kiện hiện 1 lần (Snackbar) tách qua Channel + receiveAsFlow(): nếu nhét vào UiState thì xoay màn hình sẽ bị hiện lại Snackbar cũ.
 -->
 
 ---
 
-# Process Death & Bảo toàn trạng thái với `SavedStateHandle`
+# Process Death & `SavedStateHandle`
 
-<div class="grid grid-cols-2 gap-4 mt-2">
+<div class="grid grid-cols-2 gap-5 mt-3">
 <div class="bp-panel">
-  <h2>Process Death là gì?</h2>
-  <ul class="mt-2 space-y-2">
-    <li>Khi app xuống nền và OS thiếu RAM, Android <strong>kill tiến trình app</strong>.</li>
-    <li><code>ViewModel</code> thông thường <strong>bị hủy sạch</strong>, mất hết biến trong RAM.</li>
-    <li>Khi người dùng quay lại app, Android tạo lại Activity và khôi phục <code>SavedStateHandle</code> từ Bundle.</li>
-  </ul>
+  <h2>Xoay màn hình</h2>
+  <p class="mt-1"><code>ViewModel</code> <strong>còn sống</strong> → giữ nguyên RAM.</p>
 </div>
-<div class="bp-panel">
-  <h2>Cách demo app xử lý</h2>
-  <ul class="mt-2 space-y-2">
-    <li>Dữ liệu nghiệp vụ (Tasks, Outbox) đã an toàn trong <strong>Room DB</strong>.</li>
-    <li>Trạng thái UI nhẹ (<code>searchQuery</code>, <code>selectedFilter</code>) lưu bằng <code>savedStateHandle.getStateFlow(...)</code>.</li>
-    <li>Quay lại app sau khi bị OS kill vẫn giữ nguyên từ khóa tìm kiếm và bộ lọc đang chọn.</li>
-  </ul>
+<div class="bp-panel" style="border-color: var(--bp-conflict);">
+  <h2>Process Death (thiếu RAM)</h2>
+  <p class="mt-1"><code>ViewModel</code> <strong>bị hủy sạch</strong>.</p>
 </div>
 </div>
+
+<div class="mt-4">
 
 <<< @/snippets/TaskListViewModel.kt#saved-state-handle
 
+</div>
+
+<div class="bp-callout mt-4">
+  <strong>Room DB</strong> giữ dữ liệu lớn &nbsp;&bull;&nbsp; <strong>SavedStateHandle</strong> giữ query / filter nhẹ.
+</div>
+
 <!--
-Phân biệt cho giảng viên: Xoay màn hình thì ViewModel sống sót; Process Death thì ViewModel chết, chỉ SavedStateHandle và Room/WorkManager là còn tồn tại.
+Lời nói mẫu (~50s) + chuyển phần:
+Phân biệt xoay màn hình (ViewModel sống) với Process Death (OS kill app khi thiếu RAM, ViewModel bay sạch).
+Cách demo xử lý: dữ liệu nghiệp vụ nằm bền vững trong Room; trạng thái nhẹ như searchQuery, selectedFilter lưu qua savedStateHandle.getStateFlow(...).
+Chuyển phần: "Đó là kiến trúc và tầng UI. Bên dưới Room lưu gì và xử lý xung đột thế nào? Em xin nhường lại cho bạn Quân trình bày Phần 2."
 -->

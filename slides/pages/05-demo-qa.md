@@ -2,83 +2,85 @@
 layout: section
 ---
 
-# Phần 5: Kịch bản Live Demo & Q&A Phản biện
-**Trình diễn hệ thống `android-app` + `mock-server`**
+# Phần 5: Live Demo & Q&A
+**Samsung Galaxy A53 + Mock Server (`localhost:3000`)**
 
 <!--
-Chuyển sang phần Demo trực tiếp và giải đáp câu hỏi phản biện.
+Chuyển sang Live Demo trực tiếp trên điện thoại thật kết nối Web Control Panel http://localhost:3000.
 -->
 
 ---
 
-# Kiến trúc Môi trường Live Demo
+# Môi trường Live Demo
 
 ```mermaid
 flowchart LR
-    EMU["Android Emulator<br/>OfflineFirst Tasks App<br/>(Room + WorkManager)"] <-->|"http://10.0.2.2:3000"| SRV["Node.js Mock Server<br/>Optimistic Lock (vN / 409)<br/>+ Fault Injection"]
-    WEB["Trình duyệt Demo<br/>http://localhost:3000<br/>(Live Logs & Tạo Conflict)"] <-->|"Admin API"| SRV
+    PHONE["Điện thoại thật<br/>OfflineFirst Tasks"] <-->|"Wi-Fi LAN / USB"| SRV["Node.js Mock Server<br/>Optimistic Lock 409"]
+    WEB["Trình duyệt<br/>localhost:3000"] <-->|"Admin API"| SRV
 ```
 
+<div class="grid grid-cols-2 gap-5 mt-5">
+  <div class="bp-panel">
+    <h2>1. Mock Server</h2>
+    <pre class="mt-1.5 text-xs"><code>cd mock-server && npm start</code></pre>
+  </div>
+  <div class="bp-panel">
+    <h2>2. Điện thoại (⚙️)</h2>
+    <pre class="mt-1.5 text-xs"><code>Wi-Fi: http://192.168.x.x:3000/
+USB:   adb reverse tcp:3000 tcp:3000</code></pre>
+  </div>
+</div>
+
+<!--
+App đã có nút ⚙️ đổi Server URL ngay trong app mà không cần build lại. Khuyên dùng Wi-Fi khi demo rút cáp (đặc biệt kịch bản 3); dự phòng cáp USB nếu Wi-Fi trường chặn LAN.
+-->
+
+---
+
+# 5 kịch bản Live Demo
+
+| # | Kịch bản | Thấy gì là OK? |
+| :-: | :--- | :--- |
+| **1** | **Offline Read** | Tắt mạng, tắt mở app → vẫn đủ data từ Room |
+| **2** | **Outbox & Coalescing** | Tạo/sửa offline hiện badge; tạo rồi xóa → 0 API call |
+| **3** | **WorkManager bền bỉ** | Tắt Wi-Fi thật, sửa, **kill app**, bật Wi-Fi → web tự nhận |
+| **4** | **Conflict HTTP 409** | Web sửa trước, app sửa offline → hộp thoại 3 lựa chọn |
+| **5** | **HTTP 500 & Debounce** | `500` giữ lệnh + retry thưa dần; search lọc mượt local |
+
+<!--
+Lưu ý khi demo:
+- Kịch bản 3: BẮT BUỘC tắt Wi-Fi thật trên điện thoại (không dùng nút Sim Offline trong app).
+- Kịch bản 5: Tách riêng 2 thao tác: bật Lỗi HTTP 500 để xem retry 10s -> 20s...; còn debounce(300ms) chỉ lọc trong Room local (không có log search trên web).
+-->
+
+---
+
+# Q&A phản biện nhanh
+
 <div class="grid grid-cols-2 gap-4 mt-4">
-  <div class="bp-panel">
-    <h2>Khởi động Mock Server</h2>
-    <pre class="mt-2 text-xs"><code>cd mock-server
-npm start
-# Mở http://localhost:3000</code></pre>
-  </div>
-  <div class="bp-panel">
-    <h2>Chạy Demo &amp; Kiểm thử Android</h2>
-    <pre class="mt-2 text-xs"><code>cd android-app
-./gradlew :app:testDebugUnitTest
-# Hoặc Run App trên Pixel Emulator</code></pre>
-  </div>
-</div>
-
-<!--
-Mở sẵn trình duyệt tại http://localhost:3000 song song với Android Emulator để người xem thấy rõ HTTP Request Log nhảy theo thời gian thực.
--->
-
----
-
-# 5 Kịch bản Demo Ăn điểm trước Hội đồng
-
-| # | Kịch bản | Thao tác trình diễn | Điều cần chỉ cho người xem thấy |
-| :-: | :--- | :--- | :--- |
-| **1** | **Offline Read (SSOT)** | Bật Wifi/Offline toggle hoặc tắt mạng, tắt mở lại app | Dữ liệu vẫn tải đầy đủ từ Room ngay lập tức |
-| **2** | **Optimistic UI + Outbox** | Đang Offline: thêm mới &amp; sửa 1 task | UI hiện ngay với badge <span class="bp-badge bp-badge-pending">Chờ đồng bộ</span>; tạo rồi xóa ngay không tốn API |
-| **3** | **WorkManager bền bỉ** | Tắt mạng thật trên Emulator, tạo/sửa task &rarr; **Kill hẳn app** &rarr; Bật lại mạng | Xem Live Log trên `localhost:3000` thấy `POST/PUT` vẫn tự chạy dù app đang tắt *(không dùng nút Sim Offline)* |
-| **4** | **Conflict Resolution (409)** | Trên Web bấm *"Sửa trên Server"*; trên App sửa cùng task khi Offline &rarr; Bật mạng | Server trả `409`; App hiện badge <span class="bp-badge bp-badge-conflict">Xung đột</span> và hộp thoại chọn Keep Local / Keep Server / Merge |
-| **5** | **Reactive Flow &amp; Fault** | Gõ tìm kiếm nhanh; bật chế độ *"Lỗi HTTP 500"* trên Web | `debounce(300ms)` chỉ query **Room local** 1 lần *(không gửi request search lên server)*; Worker tự retry theo Exponential Backoff |
-
-<!--
-Mỗi thành viên nên tập duyệt trước 5 kịch bản này (đặc biệt kịch bản 3 và 4 vì đây là 2 điểm sáng kỹ thuật lớn nhất của hệ thống).
--->
-
----
-
-# Bộ câu hỏi Phản biện (Q&A) thường gặp
-
-<div class="grid grid-cols-2 gap-3 text-xs">
 <div class="bp-panel">
-  <h2>Q1: Tại sao không dùng <code>GlobalScope</code> hay <code>viewModelScope</code> để sync?</h2>
-  <p><code>viewModelScope</code> bị hủy ngay khi user thoát màn hình, làm đứt ngang request. <code>GlobalScope</code> không quản lý được vòng đời và làm treo Unit Test. Nhóm dùng <code>@ApplicationScope</code> (<code>SupervisorJob</code>) kết hợp <code>WorkManager</code> để đảm bảo chạy bền bỉ.</p>
+  <h2>1. Vì sao không dùng <code>GlobalScope</code>?</h2>
+  <p>Rò rỉ vòng đời, không inject <code>TestDispatcher</code> được.</p>
 </div>
 <div class="bp-panel">
-  <h2>Q2: Nếu đang Pull API về mà user vừa sửa offline cùng dòng đó?</h2>
-  <p>Trong <code>SyncEngine.pullRemoteAndMerge()</code>, hệ thống kiểm tra điều kiện <code>local.syncStatus == SYNCED</code> mới cho phép ghi đè. Các dòng <code>PENDING_*</code> hoặc <code>CONFLICT</code> luôn được bảo vệ tuyệt đối.</p>
+  <h2>2. Đang Pull mà user vừa sửa offline?</h2>
+  <p>Safe Pull chỉ đè dòng <code>SYNCED</code>; Push check snapshot.</p>
 </div>
 <div class="bp-panel">
-  <h2>Q3: Làm sao tránh gửi trùng dữ liệu khi WorkManager retry?</h2>
-  <p>Client tự sinh <strong>UUID</strong> làm khóa chính ngay khi tạo ở Room. Mock Server xử lý <code>POST /api/tasks</code> theo cơ chế <strong>Idempotent</strong>: nếu UUID đã tồn tại thì trả về <code>200 OK</code> thay vì tạo bản ghi thứ 2.</p>
+  <h2>3. Retry có tạo bản ghi trùng không?</h2>
+  <p>Không &mdash; client tự sinh UUID, <code>POST</code> idempotent.</p>
 </div>
 <div class="bp-panel">
-  <h2>Q4: Tại sao <code>SyncEngine</code> lại xóa Outbox Op khi gặp HTTP 409?</h2>
-  <p>Lỗi <code>409 Conflict</code> là lỗi nghiệp vụ không thể tự hết nếu gửi lại nguyên văn. Xóa khỏi hàng đợi Outbox và chuyển Task sang trạng thái <code>CONFLICT</code> (kèm <code>serverTask</code>) giúp chặn vòng lặp retry vô tận, chờ quyết định của người dùng.</p>
+  <h2>4. Sao xóa Outbox khi gặp 409?</h2>
+  <p>Chặn retry vô tận; đợi user chọn hướng xử lý.</p>
 </div>
 </div>
 
 <!--
-4 câu hỏi sát sườn nhất. Tài liệu docs/REPORT_OUTLINE.md còn có thêm các câu Q5, Q6 về Mutex vs synchronized và StateFlow vs SharedFlow.
+Câu hỏi mở rộng (nếu bị hỏi):
+- Mutex vs synchronized: synchronized khóa cứng OS thread và không gọi suspend function được; Mutex chỉ suspend coroutine đang chờ.
+- StateFlow vs Channel: StateFlow giữ giá trị hiện tại và conflate (phù hợp UI State); Channel/SharedFlow replay=0 phù hợp sự kiện 1 lần (Snackbar, Navigation).
+- Lên production cần thêm gì: OAuth2/token refresh, HTTPS, pagination/delta sync (updatedSince), database thật phía server.
 -->
 
 ---
@@ -86,22 +88,12 @@ layout: center
 class: text-center
 ---
 
-# Cảm ơn Thầy/Cô & Các bạn đã lắng nghe!
+# Cảm ơn Thầy/Cô &amp; Các bạn!
 
-<div class="mt-4 bp-panel text-left text-sm max-w-2xl mx-auto">
-  <strong>Tài liệu tham khảo chính thức:</strong>
-  <ul class="mt-1.5 space-y-1">
-    <li>Android Developers &mdash; <em>Build an offline-first app (Architecture Guide)</em></li>
-    <li>Android Developers &mdash; <em>Best practices for coroutines in Android &amp; StateFlow</em></li>
-    <li>Android Developers &mdash; <em>Persistent work with WorkManager &amp; HiltWorker</em></li>
-    <li>Kotlin &amp; CashApp Turbine &mdash; <em>Testing Kotlin Flows on Android</em></li>
-  </ul>
-</div>
-
-<div class="mt-5 text-sm text-slate-500">
-  Mã nguồn Demo, Mock Server &amp; Slidev nằm trọn vẹn trong cùng 1 Monorepo để 4 thành viên review và mở rộng.
+<div class="mt-5 text-slate-600 text-base">
+  Tài liệu: Android Offline-First Guide &bull; Coroutines &amp; WorkManager Docs &bull; CashApp Turbine
 </div>
 
 <!--
-Kết thúc phần trình bày, mời thầy cô và các bạn đặt câu hỏi và chuyển sang màn hình Live Demo.
+Mời thầy/cô và các bạn đặt câu hỏi.
 -->

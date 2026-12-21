@@ -2,88 +2,74 @@
 layout: section
 ---
 
-# Phần 3: Xử lý Bất đồng bộ nâng cao với Coroutines & Flow
-**Phụ trách: Thành viên 3 (Async & Reactive Streams)**
+# Phần 3: Coroutines & Flow
+**Phan Ngọc Thức (24120228 &mdash; Nhóm trưởng)**
 
 <!--
-TV 3 trình bày Phần 3: Cách điều phối nhiều luồng bất đồng bộ an toàn (Structured Concurrency), chống race condition khi sync, xây dựng reactive pipeline trong ViewModel và giám sát mạng bằng callbackFlow.
+Thức trình bày Phần 3: Structured Concurrency, xử lý ngoại lệ, Mutex, Flow operators và callbackFlow.
 -->
 
 ---
 
-# Structured Concurrency & Phân cấp CoroutineScope
-
-<div class="grid grid-cols-12 gap-4 items-center">
-<div class="col-span-6">
+# Structured Concurrency & Scope
 
 ```mermaid
-flowchart TB
-    APP["ApplicationScope<br/>SupervisorJob() + Default"] -->|"Sống suốt vòng đời App"| SYNC["Sync / Write lên Server<br/>(Không bị hủy khi đóng màn hình)"]
-    VM["viewModelScope<br/>SupervisorJob() + Main.immediate"] -->|"Gắn với ViewModel"| UIFLOW["Flow UI / Search / Filter<br/>(Tự hủy khi rời màn hình)"]
-    LIFE["lifecycleScope + repeatOnLifecycle(STARTED)"] -->|"Gắn với UI Visibility"| COLLECT["Thu thập StateFlow an toàn"]
+flowchart LR
+    APP["@ApplicationScope<br/>SupervisorJob"] --> SYNC["Ghi / Sync Server<br/>(không hủy khi rời màn hình)"]
+    VM["viewModelScope"] --> UIFLOW["Flow UI / Search"]
+    LIFE["repeatOnLifecycle(STARTED)"] --> COLLECT["Collect StateFlow"]
 ```
 
-</div>
-<div class="col-span-6 space-y-2.5">
-  <div class="bp-panel">
-    <h2>Tại sao KHÔNG dùng <code>viewModelScope</code> cho thao tác ghi?</h2>
-    <p class="mt-1">Nếu user nhấn "Lưu" rồi bấm Back thoát màn hình ngay, <code>viewModelScope</code> bị hủy &rarr; request ghi/sync bị cắt ngang giữa chừng.</p>
-  </div>
-  <div class="bp-panel" style="border-color: var(--bp-teal);">
-    <h2>Giải pháp: Inject <code>@ApplicationScope</code></h2>
-    <p class="mt-1">Dùng <code>CoroutineScope(SupervisorJob() + dispatcher)</code> để tác vụ ghi & sync hoàn tất an toàn, đồng thời <strong>dễ thay bằng <code>TestScope</code></strong> khi Unit Test (tránh <code>GlobalScope</code>).</p>
-  </div>
-</div>
+<div class="bp-callout mt-6 text-center">
+  <strong>Không dùng <code>GlobalScope</code></strong> &mdash; inject <code>@ApplicationScope</code> để quản lý vòng đời &amp; dễ test.
 </div>
 
 <!--
-Câu hỏi kinh điển của giảng viên: Tại sao không dùng GlobalScope? Vì GlobalScope không thể kiểm soát vòng đời, khó hủy, và làm unit test bị rò rỉ/treo (leaked coroutines).
+Vì sao không dùng viewModelScope cho ghi/sync? User nhấn Lưu rồi Back là request bị cắt ngang.
+Vì sao không dùng GlobalScope? Không kiểm soát vòng đời và làm treo/rò rỉ unit test.
 -->
 
 ---
 
-# Xử lý Ngoại lệ & Quy tắc vàng `CancellationException`
+# `SupervisorJob` & `CancellationException`
 
-<div class="grid grid-cols-2 gap-4">
+<div class="grid grid-cols-2 gap-6 mt-4">
 <div class="bp-panel">
-  <h2><code>Job()</code> vs <code>SupervisorJob()</code></h2>
-  <ul class="mt-1.5 space-y-1.5">
-    <li><strong><code>Job()</code> thường:</strong> Một coroutine con crash &rarr; hủy ngược lên cha &rarr; giết toàn bộ các coroutine anh em khác.</li>
-    <li><strong><code>SupervisorJob()</code>:</strong> Lỗi ở một nhánh con <strong>chỉ dừng nhánh đó</strong>, không làm sập <code>ApplicationScope</code> hay các tác vụ khác.</li>
-    <li><strong><code>CoroutineExceptionHandler</code>:</strong> Chỉ gắn ở root scope cho tác vụ <code>launch</code> (không bắt được ngoại lệ của <code>async</code> cho đến khi gọi <code>await()</code>).</li>
+  <h2><code>Job</code> vs <code>SupervisorJob</code></h2>
+  <ul class="mt-2 space-y-2">
+    <li><strong><code>Job</code>:</strong> 1 con lỗi → sập cả cha &amp; anh em</li>
+    <li><strong><code>SupervisorJob</code>:</strong> cô lập lỗi từng nhánh</li>
   </ul>
 </div>
 <div class="bp-warn">
-  <h2>Sai lầm chết người: Nuốt <code>CancellationException</code></h2>
-  <p class="mt-1.5">Coroutines dùng <code>CancellationException</code> để hủy hợp tác (cooperative cancellation). Nếu viết:</p>
-  <pre class="mt-2 p-2 bg-white rounded text-xs"><code>try { api.sync() }
-catch (e: Exception) { /* BỎ QUA -> HỎNG! */ }</code></pre>
-  <p class="mt-1.5">Coroutine sẽ <strong>tiếp tục chạy ngầm dù đã bị hủy</strong> (rò rỉ pin, RAM, chạy lặp sau khi rời màn hình). Luôn <code>if (e is CancellationException) throw e</code>!</p>
+  <h2>Đừng nuốt <code>CancellationException</code></h2>
+  <pre class="mt-2 p-2 bg-white rounded text-xs"><code>catch (e: CancellationException) {
+    throw e
+}</code></pre>
 </div>
 </div>
 
 <!--
-Đây là một trong những lỗi phổ biến nhất khi dùng Kotlin Coroutines. Demo app kiểm tra explicit catch(e: CancellationException) { throw e } ở cả RetryPolicy, SyncEngine và SyncWorker, và có hẳn 1 unit test kiểm chứng!
+Nuốt CancellationException làm coroutine chạy ngầm mãi dù đã bị hủy (hao pin/RAM). App demo rethrow tường minh ở RetryPolicy, SyncEngine và SyncWorker, có unit test kiểm chứng.
 -->
 
 ---
 
-# Dispatchers & Kiểm soát tranh chấp với `Mutex`
+# Dispatchers & `Mutex`
 
-<div class="grid grid-cols-12 gap-4 items-start">
-<div class="col-span-5 space-y-2">
+<div class="grid grid-cols-12 gap-5 items-start mt-2">
+<div class="col-span-5 space-y-3">
   <div class="bp-panel">
-    <h2>Chọn Dispatcher qua DI</h2>
-    <ul class="mt-1 space-y-1">
-      <li><code>Main.immediate</code>: Cập nhật UI Compose.</li>
-      <li><code>IO</code>: Room SQLite, Retrofit HTTP, File.</li>
-      <li><code>Default</code>: Sort/Diff danh sách lớn.</li>
+    <h2>Dispatcher qua DI</h2>
+    <ul class="mt-1.5 space-y-1.5">
+      <li><code>Main.immediate</code>: UI</li>
+      <li><code>IO</code>: Room, Retrofit</li>
+      <li><code>Default</code>: Sort / Diff</li>
     </ul>
   </div>
   <div class="bp-panel">
-    <h2>Tránh trùng lặp với <code>Mutex</code></h2>
-    <p class="mt-1">User bấm Sync + <code>NetworkMonitor</code> + <code>WorkManager</code> có thể gọi sync cùng lúc.</p>
-    <p class="mt-1"><code>syncMutex.withLock</code> tuần tự hóa không block OS thread như <code>synchronized</code>.</p>
+    <h2>Vì sao <code>Mutex</code>?</h2>
+    <p>Tuần tự hóa sync mà <strong>không khóa OS thread</strong> như <code>synchronized</code>.</p>
   </div>
 </div>
 <div class="col-span-7">
@@ -94,45 +80,41 @@ catch (e: Exception) { /* BỎ QUA -> HỎNG! */ }</code></pre>
 </div>
 
 <!--
-Phân biệt cho người nghe: Tại sao dùng Mutex của kotlinx.coroutines thay cho từ khóa synchronized của Java? Vì synchronized khóa chết cả thread khi gặp hàm suspend (và thậm chí không biên dịch được nếu gọi suspend bên trong), còn Mutex chỉ suspend coroutine đang chờ.
+UI, NetworkMonitor và WorkManager có thể gọi sync cùng lúc. Mutex.withLock chỉ suspend coroutine đang chờ, cho phép gọi hàm suspend bên trong (synchronized không làm được).
 -->
 
 ---
 
-# Cold Flow vs. Hot Flow & `SharingStarted.WhileSubscribed(5_000)`
+# Cold Flow vs. Hot Flow
 
-| Đặc điểm | Cold `Flow` (Room DAO / `flow {}`) | `StateFlow` (Hot) | `SharedFlow` (Hot) |
+| | Cold `Flow` | `StateFlow` | `SharedFlow` |
 | :--- | :--- | :--- | :--- |
-| **Kích hoạt** | Chỉ chạy khi có collector | Luôn giữ giá trị mới nhất | Phát sự kiện cho các subscriber |
-| **Giá trị khởi tạo** | Không bắt buộc | **Bắt buộc** (`initialValue`) | Không cần (`replay = 0..N`) |
-| **Khử trùng (Conflation)** | Không mặc định | Tự bỏ qua giá trị giống nhau (`equals`) | Không tự khử trùng |
-| **Ứng dụng chuẩn** | Truy vấn SQLite từ Room | Giữ `UiState` cho màn hình | Sự kiện một lần (hoặc `Channel`) |
+| **Chạy khi** | Có collector | Luôn giữ giá trị | Phát sự kiện |
+| **Initial value** | Không | **Bắt buộc** | Không |
+| **Conflation** | Không | Có (`equals`) | Không |
+| **Dùng cho** | Room DAO | `UiState` | One-off event |
 
-<div class="bp-callout mt-3">
-  <strong>Vì sao dùng <code>WhileSubscribed(5_000)</code> thay cho <code>Eagerly</code> hay <code>Lazily</code>?</strong>
-  <ul class="mt-1 space-y-1">
-    <li>Khi app xuống nền (&gt; 5 giây), luồng upstream từ Room/NetworkMonitor <strong>tự động dừng</strong> để tiết kiệm pin &amp; tài nguyên.</li>
-    <li>Khi người dùng <strong>xoay màn hình</strong> (~vài trăm ms &lt; 5s), ViewModel giữ nguyên cache <code>StateFlow</code> &rarr; <strong>không phải query lại DB</strong>!</li>
-  </ul>
+<div class="bp-callout mt-6">
+  <strong><code>WhileSubscribed(5_000)</code>:</strong> nền &gt;5s tự dừng (tiết kiệm pin) &bull; xoay máy &lt;5s giữ cache.
 </div>
 
 <!--
-Con số 5_000ms là khuyến nghị chính thức từ Google Android Architecture Guide để cân bằng giữa tiết kiệm tài nguyên khi background và không reload khi configuration change.
+5_000ms là khuyến nghị chính thức của Google: xoay màn hình mất vài trăm ms nên không query lại DB; ẩn app >5s thì ngắt upstream tiết kiệm pin.
 -->
 
 ---
 
-# Reactive Pipeline trong `TaskListViewModel`
+# Reactive Pipeline (`TaskListViewModel`)
 
-<div class="grid grid-cols-12 gap-4 items-start">
-<div class="col-span-4 space-y-2">
+<div class="grid grid-cols-12 gap-4 items-start mt-2">
+<div class="col-span-4 space-y-2.5">
   <div class="bp-panel">
-    <h2>Toán tử Flow thực chiến</h2>
-    <ul class="mt-1 space-y-1.5">
-      <li><code>debounce(300L)</code>: Đợi ngừng gõ 300ms mới query DB.</li>
-      <li><code>distinctUntilChanged()</code>: Bỏ qua nếu từ khóa không đổi.</li>
-      <li><code>flatMapLatest</code>: Hủy query DB cũ nếu có từ khóa mới.</li>
-      <li><code>combine(...)</code>: Hợp nhất 6 luồng thành 1 <code>UiState</code> duy nhất.</li>
+    <h2>Toán tử chính</h2>
+    <ul class="mt-1.5 space-y-1.5">
+      <li><code>debounce(300L)</code></li>
+      <li><code>distinctUntilChanged()</code></li>
+      <li><code>flatMapLatest</code></li>
+      <li><code>combine</code> 6 luồng</li>
     </ul>
   </div>
 </div>
@@ -144,24 +126,22 @@ Con số 5_000ms là khuyến nghị chính thức từ Google Android Architect
 </div>
 
 <!--
-Code thực tế từ TaskListViewModel.kt. Giải thích cách flatMapLatest tự động cancel Flow query Room trước đó khi người dùng gõ tiếp ký tự mới.
+debounce chờ ngừng gõ 300ms mới query Room (tránh query thừa). flatMapLatest tự hủy truy vấn cũ khi user gõ tiếp.
 -->
 
 ---
 
-# Exponential Backoff với `retryWhen` & Giám sát mạng `callbackFlow`
+# Exponential Backoff & `callbackFlow`
 
-<div class="grid grid-cols-2 gap-4 items-start">
+<div class="grid grid-cols-2 gap-4 items-start mt-2">
 <div>
-  <h2>1. Retry có chọn lọc (Exponential Backoff)</h2>
-  <p class="text-xs text-slate-600 mb-1.5">Chỉ retry lỗi mạng/5xx; không retry 4xx hay <code>CancellationException</code>. <code>retryWithExponentialBackoff</code> dùng trong <code>SyncEngine</code>; <code>Flow.retryWithBackoff</code> là helper mẫu cho stream.</p>
+  <h2>1. Retry có chọn lọc</h2>
 
 <<< @/snippets/RetryPolicy.kt#exponential-backoff
 
 </div>
 <div>
-  <h2>2. Bọc NetworkCallback thành <code>Flow&lt;Boolean&gt;</code></h2>
-  <p class="text-xs text-slate-600 mb-1.5"><code>callbackFlow</code> + <code>awaitClose</code> tự hủy đăng ký listener khi không còn collector.</p>
+  <h2>2. NetworkCallback &rarr; Flow</h2>
 
 <<< @/snippets/NetworkMonitor.kt#callback-flow-network
 
@@ -169,5 +149,7 @@ Code thực tế từ TaskListViewModel.kt. Giải thích cách flatMapLatest t�
 </div>
 
 <!--
-Nhấn mạnh 2 chi tiết quan trọng: (1) Nếu quên awaitClose trong callbackFlow sẽ bị rò rỉ memory/ConnectivityManager callback; (2) Trong Compose UI luôn dùng collectAsStateWithLifecycle() (tương đương repeatOnLifecycle(STARTED)) để không collect khi app ở nền.
+Ghi chú: retryWithExponentialBackoff dùng trực tiếp trong SyncEngine; Flow.retryWithBackoff (retryWhen) là helper mẫu cho stream.
+Luôn có awaitClose trong callbackFlow để unregister NetworkCallback, tránh memory leak.
+Trong Compose luôn dùng collectAsStateWithLifecycle().
 -->

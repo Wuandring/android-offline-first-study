@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhom4.offlinefirst.core.network.NetworkMonitor
 import com.nhom4.offlinefirst.core.network.NetworkSimulationController
+import com.nhom4.offlinefirst.data.remote.ServerEndpointConfig
 import com.nhom4.offlinefirst.domain.model.ConflictResolution
 import com.nhom4.offlinefirst.domain.model.SyncStatus
 import com.nhom4.offlinefirst.domain.model.Task
@@ -37,7 +38,10 @@ class TaskListViewModel @Inject constructor(
     private val repository: TaskRepository,
     private val networkMonitor: NetworkMonitor,
     private val simulationController: NetworkSimulationController,
+    private val serverEndpointConfig: ServerEndpointConfig,
 ) : ViewModel() {
+
+    val serverUrl: StateFlow<String> = serverEndpointConfig.baseUrl
 
     // #region saved-state-handle
     private val searchQuery = savedStateHandle.getStateFlow(KEY_QUERY, "")
@@ -114,6 +118,15 @@ class TaskListViewModel @Inject constructor(
         repository.triggerSyncNow()
         emitEvent("Đang kích hoạt đồng bộ...")
     }
+
+    suspend fun testServerConnection(rawUrl: String): Result<String> =
+        serverEndpointConfig.checkHealth(rawUrl)
+
+    fun onSaveServerUrl(rawUrl: String): Result<String> =
+        serverEndpointConfig.updateBaseUrl(rawUrl).onSuccess { savedUrl ->
+            repository.triggerSyncNow()
+            emitEvent("Đã lưu server: $savedUrl — đang đồng bộ lại")
+        }
 
     fun onCreateTask(title: String, description: String, priority: TaskPriority) {
         if (title.isBlank()) return

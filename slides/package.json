@@ -6,6 +6,8 @@
     "sync:snippets": "node scripts/sync-snippets.mjs",
     "predev": "npm run sync:snippets",
     "dev": "slidev --open",
+    "preremote": "npm run sync:snippets",
+    "remote": "slidev --bind 0.0.0.0 --remote",
     "prebuild": "npm run sync:snippets",
     "build": "slidev build",
     "preexport": "npm run sync:snippets",

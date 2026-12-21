@@ -2,6 +2,8 @@ package com.nhom4.offlinefirst.di
 
 import com.nhom4.offlinefirst.core.network.ConnectivityManagerNetworkMonitor
 import com.nhom4.offlinefirst.core.network.NetworkMonitor
+import com.nhom4.offlinefirst.data.remote.ServerEndpointConfig
+import com.nhom4.offlinefirst.data.remote.ServerEndpointStore
 import com.nhom4.offlinefirst.data.repository.OfflineFirstTaskRepository
 import com.nhom4.offlinefirst.data.sync.SyncScheduler
 import com.nhom4.offlinefirst.data.sync.WorkManagerSyncScheduler
@@ -27,4 +29,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSyncScheduler(impl: WorkManagerSyncScheduler): SyncScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindServerEndpointConfig(impl: ServerEndpointStore): ServerEndpointConfig
 }

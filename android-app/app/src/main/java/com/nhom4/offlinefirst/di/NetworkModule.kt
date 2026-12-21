@@ -1,6 +1,7 @@
 package com.nhom4.offlinefirst.di
 
 import com.nhom4.offlinefirst.BuildConfig
+import com.nhom4.offlinefirst.data.remote.DynamicBaseUrlInterceptor
 import com.nhom4.offlinefirst.data.remote.SimulatedOfflineInterceptor
 import com.nhom4.offlinefirst.data.remote.TaskApiService
 import dagger.Module
@@ -31,6 +32,7 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         simulatedOfflineInterceptor: SimulatedOfflineInterceptor,
+        dynamicBaseUrlInterceptor: DynamicBaseUrlInterceptor,
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
@@ -41,6 +43,7 @@ object NetworkModule {
         }
         return OkHttpClient.Builder()
             .addInterceptor(simulatedOfflineInterceptor)
+            .addInterceptor(dynamicBaseUrlInterceptor)
             .addInterceptor(logging)
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
