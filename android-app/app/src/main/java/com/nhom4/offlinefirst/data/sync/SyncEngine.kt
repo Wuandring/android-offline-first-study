@@ -223,8 +223,12 @@ class SyncEngine @Inject constructor(
             serverTask.priority == attemptedTask.priority.name &&
             serverTask.isCompleted == attemptedTask.isCompleted &&
             !serverTask.isDeleted
-        db.withTransaction {
-            val current = taskDao.getById(op.taskId) ?: return@withTransaction
+        return db.withTransaction {
+            val current = taskDao.getById(op.taskId)
+            if (current == null) {
+                outboxDao.deleteById(op.opId)
+                return@withTransaction true
+            }
             if (alreadyApplied && serverTask != null) {
                 if (!current.hasLocalMutationSince(attemptedTask)) {
                     taskDao.upsert(serverTask.toSyncedEntity())
@@ -232,7 +236,7 @@ class SyncEngine @Inject constructor(
                     taskDao.upsert(current.copy(version = serverTask.version))
                 }
                 outboxDao.deleteById(op.opId)
-                return@withTransaction
+                return@withTransaction true
             }
             taskDao.upsert(
                 current.copy(
@@ -250,8 +254,8 @@ class SyncEngine @Inject constructor(
                 )
             )
             outboxDao.deleteById(op.opId) // Chặn vòng lặp retry 409 vô tận
+            false
         }
-        return alreadyApplied
     }
     // #endregion sync-conflict-handling
 
