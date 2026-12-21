@@ -24,5 +24,6 @@ class OfflineFirstApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         syncScheduler.schedulePeriodicSync()
+        syncScheduler.enqueueImmediateSync()
     }
 }

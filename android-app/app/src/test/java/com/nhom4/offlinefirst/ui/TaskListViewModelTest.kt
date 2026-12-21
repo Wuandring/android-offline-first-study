@@ -3,6 +3,7 @@ package com.nhom4.offlinefirst.ui
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.nhom4.offlinefirst.core.network.NetworkSimulationController
+import com.nhom4.offlinefirst.data.remote.ServerEndpointConfig
 import com.nhom4.offlinefirst.domain.model.ConflictResolution
 import com.nhom4.offlinefirst.domain.model.SyncStatus
 import com.nhom4.offlinefirst.domain.model.SyncSummary
@@ -60,6 +61,13 @@ class TaskListViewModelTest {
         override suspend fun syncNowBlocking() {}
     }
 
+    private val fakeEndpointConfig = object : ServerEndpointConfig {
+        private val url = MutableStateFlow("http://10.0.2.2:3000/")
+        override val baseUrl = url
+        override fun updateBaseUrl(raw: String): Result<String> = Result.success(raw).onSuccess { url.value = it }
+        override suspend fun checkHealth(rawUrl: String): Result<String> = Result.success("OK")
+    }
+
     private fun createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         repo: FakeTaskRepository = FakeTaskRepository(),
@@ -71,6 +79,7 @@ class TaskListViewModelTest {
         repository = repo,
         networkMonitor = networkMonitor,
         simulationController = NetworkSimulationController(),
+        serverEndpointConfig = fakeEndpointConfig,
     )
 
     // #region turbine-flow-test

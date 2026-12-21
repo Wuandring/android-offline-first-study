@@ -33,20 +33,24 @@ private val LightColors = lightColorScheme(
     primaryContainer = BlueprintColors.TealSoft,
     onPrimaryContainer = BlueprintColors.Teal,
     secondary = BlueprintColors.OfflineBlue,
+    secondaryContainer = BlueprintColors.TealSoft,
+    onSecondaryContainer = BlueprintColors.Teal,
     background = BlueprintColors.Canvas,
     onBackground = BlueprintColors.Ink,
     surface = BlueprintColors.Surface,
     onSurface = BlueprintColors.Ink,
     surfaceVariant = Color(0xFFF1F5F9),
     onSurfaceVariant = BlueprintColors.Muted,
+    inverseSurface = BlueprintColors.Ink,
+    inverseOnSurface = Color.White,
     outline = BlueprintColors.Border,
     error = BlueprintColors.ConflictRed,
 )
 
 private val AppTypography = Typography(
-    titleLarge = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = BlueprintColors.Ink),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = BlueprintColors.Ink),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = BlueprintColors.Ink),
+    titleLarge = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
     labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
 )
 

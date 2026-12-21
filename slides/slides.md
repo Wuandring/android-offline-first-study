@@ -1,9 +1,9 @@
 ---
 theme: default
-title: Thiết kế kiến trúc Android Offline-First & Xử lý bất đồng bộ nâng cao
+title: Android Offline-First & Async Architecture
 info: |
-  Chuyên đề nâng cao — Nhóm 4 thành viên.
-  Jetpack Architecture Components: Room, Coroutines/Flow, WorkManager, Hilt & Compose.
+  Chuyên đề nâng cao — Nhóm 4 thành viên
+  Room, Outbox Pattern, Coroutines/Flow, WorkManager, Hilt & Compose
 fonts:
   sans: Plus Jakarta Sans
   mono: JetBrains Mono
@@ -14,42 +14,47 @@ colorSchema: light
 layout: cover
 ---
 
-# Thiết kế kiến trúc Android Offline-First
-## & Xử lý bất đồng bộ nâng cao với Jetpack Architecture Components
+# Android Offline-First
+## & Xử lý bất đồng bộ nâng cao (Jetpack)
 
 <div class="mt-6 flex flex-wrap gap-2">
-  <span class="bp-badge bp-badge-teal">Clean Architecture + SSOT</span>
-  <span class="bp-badge bp-badge-synced">Room + Outbox Pattern</span>
+  <span class="bp-badge bp-badge-teal">SSOT</span>
+  <span class="bp-badge bp-badge-synced">Room + Outbox</span>
   <span class="bp-badge bp-badge-offline">Coroutines & Flow</span>
   <span class="bp-badge bp-badge-pending">WorkManager</span>
-  <span class="bp-badge bp-badge-conflict">Conflict Resolution</span>
+  <span class="bp-badge bp-badge-conflict">HTTP 409</span>
 </div>
 
 <div class="mt-8 bp-panel text-sm">
-  <strong>Nhóm thực hiện (4 thành viên):</strong>
-  TV 1 (Kiến trúc & UI) &bull; TV 2 (Data & Sync) &bull; TV 3 (Coroutines & Flow) &bull; TV 4 (WorkManager & QA)
+  <div class="grid grid-cols-2 gap-x-6 gap-y-1.5">
+    <div><strong>Phan Ngọc Thức</strong> (24120228)</div>
+    <div><strong>Tống Phúc Thiện</strong> (24120141)</div>
+    <div><strong>Nguyễn Lê Minh Quân</strong> (24120219)</div>
+    <div><strong>Bùi Phương Nam</strong> (24120502)</div>
+  </div>
 </div>
 
 <!--
-Lời dẫn mở đầu (TV 1):
-Chào thầy/cô và các bạn. Hôm nay nhóm 4 trình bày chuyên đề nâng cao: Thiết kế kiến trúc ứng dụng Android Offline-First và xử lý bất đồng bộ nâng cao với Jetpack Architecture Components.
-Điểm đặc biệt của bài trình bày là toàn bộ đoạn code trong slide được nhúng trực tiếp từ ứng dụng Android Demo đang chạy thật cùng Mock Server.
+Mở đầu (Thiện — ~1 phút):
+Chào thầy/cô và các bạn. Hôm nay nhóm em trình bày chuyên đề "Thiết kế kiến trúc ứng dụng Android Offline-First và xử lý bất đồng bộ nâng cao với Jetpack Architecture Components".
+Nhóm gồm 4 thành viên: Phan Ngọc Thức, Nguyễn Lê Minh Quân, Bùi Phương Nam và em là Tống Phúc Thiện.
+Điểm đặc biệt: toàn bộ code Kotlin trên slide được nhúng trực tiếp từ ứng dụng Android Demo đang chạy thật cùng Node.js Mock Server.
 -->
 
 ---
 
-# Lộ trình trình bày & Phân công 4 thành viên
+# Lộ trình trình bày
 
-| Phần | Nội dung trọng tâm | Thành viên phụ trách | Thành phần Demo liên quan |
-| :--- | :--- | :--- | :--- |
-| **Phần 1** | Kiến trúc Offline-First, SSOT, UDF & Process Death | **TV 1 (Team Lead)** | `TaskListScreen`, `TaskListUiState` |
-| **Phần 2** | Room nâng cao, Outbox Pattern, Optimistic UI & Conflict | **TV 2 (Data & Sync)** | `TaskDao`, `OfflineFirstTaskRepository` |
-| **Phần 3** | Structured Concurrency, `Mutex`, Flow Operators & `callbackFlow` | **TV 3 (Async & Flow)** | `TaskListViewModel`, `NetworkMonitor`, `RetryPolicy` |
-| **Phần 4** | WorkManager bền bỉ, Edge Cases & Kiểm thử (`Turbine`, Robolectric) | **TV 4 (Worker & QA)** | `SyncWorker`, `SyncScheduler`, Unit Tests |
-| **Phần 5** | Live Demo 5 kịch bản & Q&A phản biện | **Cả nhóm** | `android-app` + `mock-server` |
+| Phần | Trọng tâm | Phụ trách |
+| :--- | :--- | :--- |
+| **1** | Kiến trúc Offline-First, SSOT, UDF & Process Death | **Tống Phúc Thiện** |
+| **2** | Room, Outbox Pattern & Conflict HTTP 409 | **Phan Ngọc Thức** |
+| **3** | Coroutines, `Mutex`, Flow & `callbackFlow` | **Nguyễn Lê Minh Quân** |
+| **4** | WorkManager bền bỉ, Edge Cases & Testing | **Bùi Phương Nam** |
+| **5** | Live Demo 5 kịch bản & Q&A | **Cả nhóm** |
 
 <!--
-Slide lộ trình giới thiệu cấu trúc 5 phần rõ ràng để người nghe theo dõi mạch logic từ Kiến trúc -> Dữ liệu -> Bất đồng bộ -> Tác vụ nền/Kiểm thử -> Demo thực tế.
+Slide lộ trình: giới thiệu ngắn gọn 5 phần theo mạch Kiến trúc -> Dữ liệu -> Bất đồng bộ -> Tác vụ nền/Kiểm thử -> Live Demo (5') & Q&A (3').
 -->
 
 ---
