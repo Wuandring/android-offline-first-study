@@ -4,7 +4,7 @@ layout: section
 
 <div class="chapter">02</div>
 
-# Lưu trên máy, gửi khi có mạng
+# Phần 2: Room, Outbox & Conflict
 
 <div class="question">Nếu hai người cùng sửa “Làm bài tập Android”, bản nào sẽ được giữ?</div><div class="byline">Phan Ngọc Thức · 24120228</div>
 
@@ -24,7 +24,7 @@ Vậy những thay đổi đó được lưu ở đâu? Khi có mạng trở l�
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Room lưu gì ngoài tên công việc?
+# Room Entity phục vụ Đồng bộ
 
 <div class="sample"><div class="explain"><h2>Nhận diện công việc</h2><p>Máy tự tạo mã UUID cho từng việc. Trường version cho biết bạn sửa từ bản nào</p><h2>Theo dõi thay đổi</h2><p>isDeleted đánh dấu việc đã xóa. syncStatus cho biết việc nào còn chờ gửi</p></div>
 <div class="source">
@@ -71,7 +71,7 @@ Sau khi đã có cấu trúc lưu trữ như vậy, chúng ta sẽ xem ứng d�
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Vừa bấm Lưu, bạn đã thấy công việc mới
+# Đọc & Ghi Offline-First
 
 <div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Khi mở danh sách</h2><p>Ứng dụng đọc từ Room trước, rồi lấy bản mới từ server nếu có mạng</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi thêm công việc</h2><p>Room lưu “Làm bài tập Android” và lệnh cần gửi cùng lúc</p></div></div><div class="pathway"><strong>Bấm Lưu</strong><span>→</span><strong>Hiện trên máy</strong><span>→</span><strong>Chờ đồng bộ</strong></div>
 
@@ -105,7 +105,7 @@ Nhưng có một vấn đề là khi mạng trở lại, làm sao ứng dụng n
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Outbox nhớ những gì cần gửi
+# Outbox Pattern & Coalescing
 
 | Bạn làm gì khi mất mạng?|Trong Outbox|Khi có mạng |
 | :---|:---|:--- |
@@ -143,7 +143,7 @@ Tuy nhiên, lúc này chúng ta có hai bảng cần cập nhật cùng lúc. V�
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Nếu ứng dụng tắt giữa hai lần ghi thì sao?
+# Atomic `@Transaction` trong `TaskDao`
 
 <div class="sample"><div class="explain"><h2>Bảng tasks</h2><p>Lưu nội dung công việc để bạn xem lại trên máy</p><h2>Bảng outbox_operations</h2><p>Lưu lệnh CREATE để ứng dụng nhớ gửi công việc lên server</p></div>
 <div class="source">
@@ -190,7 +190,7 @@ Như vậy dữ liệu đã được lưu an toàn trên thiết bị. Tiếp th
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Gửi thay đổi lên server
+# Pha 1: Optimistic Write & Push Outbox
 
 <div class="pathway"><strong>Outbox</strong><span>→</span><strong>SyncEngine</strong><span>→</span><strong>Server</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>200 hoặc 201</h2><p>Server đã nhận thay đổi → ứng dụng gỡ lệnh đã gửi khỏi Outbox</p></div><div class="unit"><div class="eyebrow">02</div><h2>409 do hai bản khác nhau</h2><p>Ứng dụng giữ cả hai bản để bạn so sánh và dừng gửi lại lệnh cũ</p></div></div>
 
@@ -222,7 +222,7 @@ Chi tiết về lỗi 409 em sẽ trình bày ở những slide tiếp theo.
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Tải về mà không mất phần vừa sửa
+# Pha 2: Safe Pull Merge
 
 <div class="sample"><div class="explain"><h2>Chưa có hoặc đã đồng bộ</h2><p>Có thể lấy dữ liệu từ server để cập nhật Room</p><h2>Đang chờ gửi hoặc có xung đột</h2><p>Giữ lại bản trên điện thoại để bạn không mất phần vừa sửa</p></div>
 <div class="source">
@@ -269,7 +269,7 @@ Vậy trong trường hợp cả điện thoại và server đều chỉnh sửa
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Hai người cùng sửa, ai quyết định bản cuối?
+# 4 chiến lược Conflict Resolution
 
 | Cách xử lý|Quy tắc|Điểm cần cân nhắc |
 | :---|:---|:--- |
@@ -306,7 +306,7 @@ Trong ứng dụng này, nhóm em lựa chọn Optimistic Locking vì có thể 
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Vì sao server trả về HTTP 409?
+# Bắt HTTP 409 trong `SyncEngine`
 
 <div class="pathway"><strong>Máy đang sửa bản 1</strong><span>→</span><strong>Server đã có bản 2</strong><span>→</span><strong class="conflict">HTTP 409</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Trên điện thoại</h2><p>Bạn đổi tên thành “Làm bài tập Android” khi đang mất mạng</p></div><div class="unit"><div class="eyebrow">02</div><h2>Trên server</h2><p>Một bạn khác đã đổi tên thành “Làm bài tập Kotlin” và lưu trước</p></div></div>
 
@@ -344,7 +344,7 @@ Lý do phải xóa là vì đây là lỗi xung đột phiên bản. Nếu cứ 
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Bạn muốn giữ tên nào?
+# Giải quyết Conflict trong `Repository`
 
 | Lựa chọn|Tên sau khi chọn|Ứng dụng làm gì? |
 | :---|:---|:--- |
@@ -380,7 +380,7 @@ Như vậy, người dùng có thể chủ động lựa chọn cách xử lý p
 
 <div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Nếu danh sách có hàng nghìn công việc?
+# Mở rộng: Paging 3 + `RemoteMediator`
 
 <div class="pathway"><strong>Cuộn xuống</strong><span>→</span><strong>Tải trang tiếp theo</strong><span>→</span><strong>Lưu vào Room</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Ứng dụng hiện tại</h2><p>Danh sách nhỏ nên Room và Flow đã đủ để cập nhật màn hình</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi cần phân trang</h2><p>Paging 3 dùng RemoteMediator để tải thêm dữ liệu và lưu vị trí đọc tiếp</p></div></div>
 

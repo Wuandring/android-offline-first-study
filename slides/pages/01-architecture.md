@@ -4,7 +4,7 @@ layout: section
 
 <div class="chapter">01</div>
 
-# Ứng dụng lấy dữ liệu từ đâu?
+# Phần 1: Kiến trúc & SSOT
 
 <div class="question">Bạn đang ở tầng hầm, muốn xem và sửa danh sách việc cần làm</div><div class="byline">Tống Phúc Thiện · 24120141</div>
 
@@ -16,7 +16,7 @@ Thiện chuyển vào Phần 1: vì sao app di động không thể giả địn
 
 <div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Thử tắt Wi-Fi rồi mở lại ứng dụng
+# Offline-First vs Online-First & Cache-First
 
 | Cách thiết kế|Xem việc đã tải|Thêm việc khi mất mạng |
 | :---|:---|:--- |
@@ -37,7 +37,7 @@ Offline-First đọc 100% từ Room DB, cho phép tạo/sửa/xóa offline rồi
 
 <div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Điều gì xảy ra khi bạn bấm Lưu?
+# Kiến trúc MAD phân tầng
 
 <div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Giao diện</h2><p>Bạn nhập “Làm bài tập Android” rồi bấm Lưu</p></div><div class="unit"><div class="eyebrow">02</div><h2>Xử lý yêu cầu</h2><p>ViewModel gọi hàm thêm công việc trong ứng dụng</p></div><div class="unit"><div class="eyebrow">03</div><h2>Lưu dữ liệu</h2><p>Repository lưu vào Room và lên lịch gửi đến server</p></div></div>
 
@@ -55,7 +55,7 @@ Chỉ từ trái sang phải trên sơ đồ:
 
 <div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Danh sách trên màn hình lấy từ một nơi
+# Single Source of Truth (SSOT)
 
 <div class="pathway"><strong>Server</strong><span>→</span><strong>Room trên máy</strong><span>→</span><strong>Giao diện</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Khi mở ứng dụng</h2><p>Màn hình đọc danh sách đã lưu trong Room</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi có dữ liệu mới</h2><p>Ứng dụng cập nhật Room, rồi Flow báo cho màn hình vẽ lại</p></div></div>
 
@@ -72,7 +72,7 @@ Câu chốt: Network là nguồn đồng bộ, Room mới là nguồn hiển th�
 
 <div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Màn hình cần nhớ những gì?
+# UDF & Modeling UI State
 
 <div class="sample"><div class="explain"><h2>Trạng thái màn hình</h2><p>Danh sách, từ khóa và tình trạng mạng quyết định nội dung hiển thị</p><h2>Thông báo một lần</h2><p>Ứng dụng gửi thông báo “Đã lưu” qua Channel để tránh hiện lại khi xoay máy</p></div>
 <div class="source">
@@ -101,7 +101,7 @@ Riêng sự kiện hiện 1 lần (Snackbar) tách qua Channel + receiveAsFlow()
 
 <div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Xoay máy khác gì khi Android dừng ứng dụng?
+# Process Death & `SavedStateHandle`
 
 | Tình huống|Điều gì xảy ra? |
 | :---|:--- |

@@ -4,7 +4,7 @@ layout: section
 
 <div class="chapter">04</div>
 
-# Đồng bộ khi đã thoát ứng dụng
+# Phần 4 · Đồng bộ nền và kiểm thử bất đồng bộ
 
 <div class="question">Bạn thêm việc trong lúc mất mạng rồi về màn hình chính</div><div class="byline">Bùi Phương Nam · 24120502</div>
 
@@ -16,7 +16,7 @@ Nếu người dùng vừa lưu một tác vụ khi mất mạng rồi thoát �
 
 <div class="folio"><b>Android Offline-First</b><span>WorkManager</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Sau khi Android dừng ứng dụng, còn gì trên máy?
+# Sau khi ứng dụng bị tắt, điều gì còn lại?
 
 <div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Room giữ dữ liệu</h2><p>Công việc và lệnh CREATE vẫn nằm trong bộ nhớ lưu trữ của máy</p></div><div class="unit"><div class="eyebrow">02</div><h2>WorkManager giữ lịch</h2><p>Khi đủ điều kiện, Android có thể chạy lại tác vụ để đọc Outbox</p></div></div><div class="pathway"><strong>Có mạng</strong><span>→</span><strong>Worker đọc Outbox</strong><span>→</span><strong>Gửi công việc</strong></div>
 
@@ -30,7 +30,7 @@ Room và WorkManager có hai cơ sở dữ liệu riêng. Nếu tiến trình d�
 
 <div class="folio"><b>Android Offline-First</b><span>WorkManager</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Khi nào SyncWorker thử lại?
+# Khi nào SyncWorker yêu cầu thử lại?
 
 <div class="sample"><div class="explain"><h2>Có thể thử lại</h2><p>Mất kết nối hoặc server trả lỗi 500 → giữ lệnh trong Outbox</p><h2>Dừng lượt này</h2><p>Lỗi không thể tự khắc phục như 404 → Worker báo thất bại</p></div>
 <div class="source">
@@ -57,7 +57,7 @@ OfflineFirstApp triển khai Configuration.Provider và truyền HiltWorkerFacto
 
 <div class="folio"><b>Android Offline-First</b><span>WorkManager</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Vì sao cần hai lịch đồng bộ?
+# Hai lịch đồng bộ cùng chờ kết nối mạng
 
 | Khi nào?|WorkManager làm gì? |
 | :---|:--- |
@@ -76,7 +76,7 @@ Nếu chỉ dùng KEEP cho công việc một lần, một lệnh phát sinh sau
 
 <div class="folio"><b>Android Offline-First</b><span>WorkManager</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Gửi hai lần có tạo hai công việc?
+# Một lệnh CREATE có thể được gửi hai lần
 
 <div class="pathway"><strong>Gửi mã A</strong><span>→</span><strong>Server đã lưu</strong><span>→</span><strong>Mất phản hồi</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Điện thoại gửi lại</h2><p>Vì chưa nhận xác nhận, ứng dụng gửi lại lệnh tạo với đúng mã A</p></div><div class="unit"><div class="eyebrow">02</div><h2>Server nhận ra mã A</h2><p>Server trả về công việc đã lưu thay vì tạo thêm một bản nữa</p></div></div>
 
@@ -90,7 +90,7 @@ Ví dụ mất phản hồi được kiểm tra bằng cách để API giả t�
 
 <div class="folio"><b>Android Offline-First</b><span>WorkManager</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Kiểm tra mốc 300 ms mà không cần ngồi chờ
+# Kiểm chứng mốc 300 ms bằng thời gian ảo
 
 <div class="sample"><div class="explain"><h2>Gõ W rồi gõ Work</h2><p>Bộ đếm bắt đầu lại từ lần nhập cuối cùng</p><h2>Cho đồng hồ ảo chạy</h2><p>Đến mốc 300 ms, runCurrent chạy tác vụ đang chờ tại đúng mốc đó</p></div>
 <div class="source">

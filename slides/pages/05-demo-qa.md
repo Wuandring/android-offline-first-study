@@ -4,7 +4,7 @@ layout: section
 
 <div class="chapter">05</div>
 
-# Thử trên máy ảo Android
+# Phần 5: Kịch bản Live Demo & Q&A Phản biện
 
 <div class="question">Cùng xem một công việc đi từ điện thoại đến server như thế nào</div><div class="byline">Cả nhóm · 5 tình huống</div>
 
@@ -16,7 +16,7 @@ Mở ứng dụng và bảng theo dõi yêu cầu trên web cạnh nhau.
 
 <div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Theo dõi hai màn hình cùng lúc
+# Kiến trúc Môi trường Live Demo
 
 <div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Trên máy ảo Android</h2><p>Tạo và sửa công việc, xem nhãn trạng thái và số lệnh còn chờ</p></div><div class="unit"><div class="eyebrow">02</div><h2>Trên trình duyệt</h2><p>Mở localhost:3000 để xem server nhận yêu cầu nào và trả về mã gì</p></div></div><div class="pathway"><strong>Máy ảo</strong><span>→</span><strong>10.0.2.2:3000</strong><span>→</span><strong>Server trên máy tính</strong></div>
 
@@ -30,7 +30,7 @@ Chạy npm start trong thư mục mock-server và mở ứng dụng trên máy �
 
 <div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Thử đoán kết quả trước khi bấm
+# Năm kịch bản kiểm chứng trên emulator
 
 | Lần thử|Thao tác|Cùng quan sát |
 | :---|:---|:--- |
@@ -50,7 +50,7 @@ Dành 5 phút cho cả phần demo. Chạy server ở chế độ Bình thườn
 
 <div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Đóng ứng dụng rồi bật mạng
+# Demo 3 · Tác vụ được gửi khi màn hình app đã đóng
 
 <div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tắt mạng</h2><p>Tắt Wi-Fi và dữ liệu di động rồi tạo “Gửi sau khi đóng app”</p></div><div class="unit"><div class="eyebrow">02</div><h2>Dừng tiến trình</h2><p>Về màn hình chính và dùng adb để dừng tiến trình nền</p></div><div class="unit"><div class="eyebrow">03</div><h2>Bật mạng lại</h2><p>Chờ server báo POST 201 rồi mới mở lại ứng dụng</p></div></div>
 
@@ -64,7 +64,7 @@ Dùng adb shell am kill com.nhom4.offlinefirst rồi kiểm tra bằng adb shell
 
 <div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Server lỗi, tìm kiếm vẫn chạy
+# Demo 5 · Phân biệt tìm kiếm cục bộ và lỗi HTTP 500
 
 <div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Gõ “Flow”</h2><p>Room lọc danh sách trên máy sau khi bạn ngừng gõ 300 ms</p></div><div class="unit"><div class="eyebrow">02</div><h2>Bật lỗi 500</h2><p>Xóa từ khóa và tạo “Thử lại 500” • Lệnh vẫn nằm trong Outbox</p></div><div class="unit"><div class="eyebrow">03</div><h2>Khôi phục server</h2><p>Chọn “Bình thường” rồi chờ Worker tự gửi lại</p></div></div>
 
@@ -78,7 +78,7 @@ Dùng adb shell am kill com.nhom4.offlinefirst rồi kiểm tra bằng adb shell
 
 <div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Mất mạng, bạn vẫn lưu được công việc
+# Cảm ơn Thầy/Cô & Các bạn đã lắng nghe!
 
 <div class="pathway"><strong>Room lưu trên máy</strong><span>→</span><strong>Outbox nhớ lệnh</strong><span>→</span><strong>Worker gửi khi có mạng</strong></div><div class="question">Cảm ơn các bạn đã lắng nghe!</div>
 
