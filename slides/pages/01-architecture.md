@@ -2,8 +2,11 @@
 layout: section
 ---
 
-# Phần 1: Kiến trúc & SSOT
-**Tống Phúc Thiện (24120141)**
+<div class="chapter">01</div>
+
+# Ứng dụng lấy dữ liệu từ đâu?
+
+<div class="question">Bạn đang ở tầng hầm, muốn xem và sửa danh sách việc cần làm</div><div class="byline">Tống Phúc Thiện · 24120141</div>
 
 <!--
 Thiện chuyển vào Phần 1: vì sao app di động không thể giả định lúc nào cũng có mạng ổn định, và kiến trúc Offline-First của Google giải quyết thế nào.
@@ -11,18 +14,17 @@ Thiện chuyển vào Phần 1: vì sao app di động không thể giả địn
 
 ---
 
-# Offline-First vs Online-First & Cache-First
+<div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-| Tiêu chí | Online-First | Cache-First | Offline-First |
-| :--- | :--- | :--- | :--- |
-| **Nguồn UI** | API | API → Cache | **100% Room DB** |
-| **Đọc offline** | Lỗi | Xem bản cũ | **Đầy đủ** |
-| **Ghi offline** | Chặn | Không hỗ trợ | **Optimistic + Outbox** |
-| **Nhất quán** | Strong | Stale cache | **Eventual** |
+# Thử tắt Wi-Fi rồi mở lại ứng dụng
 
-<div class="bp-callout mt-6">
-  Đánh đổi <strong>Eventual Consistency</strong> lấy <strong>UI tức thì</strong> &amp; <strong>không mất dữ liệu</strong>
-</div>
+| Cách thiết kế|Xem việc đã tải|Thêm việc khi mất mạng |
+| :---|:---|:--- |
+| Luôn gọi server|Phải chờ kết nối|Phải chờ kết nối |
+| Chỉ lưu bản sao để đọc|Xem được bản cũ|Phải chờ kết nối |
+| **Offline-First của nhóm**|Đọc từ điện thoại|Lưu ngay trên máy |
+
+<div class="insight">Bạn có thể tiếp tục làm việc dù dữ liệu trên máy và server tạm thời khác nhau</div>
 
 <!--
 Lời nói mẫu (~50s):
@@ -33,23 +35,13 @@ Offline-First đọc 100% từ Room DB, cho phép tạo/sửa/xóa offline rồi
 
 ---
 
-# Kiến trúc MAD phân tầng
+<div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-```mermaid
-flowchart LR
-    UI["Compose UI<br/>collectAsStateWithLifecycle"] --> VM["ViewModel<br/>UDF + SavedStateHandle"]
-    VM --> UC["Domain<br/>UseCases"]
-    UC --> REPO["Repository<br/>SSOT"]
-    REPO --> ROOM[("Room DB<br/>tasks + outbox")]
-    REPO --> WM["WorkManager"]
-    WM --> ENGINE["SyncEngine<br/>Mutex"]
-    ENGINE <--> API["REST API"]
-    ENGINE <--> ROOM
-```
+# Điều gì xảy ra khi bạn bấm Lưu?
 
-<div class="mt-5 text-center text-base font-semibold text-slate-700">
-  UI Layer &nbsp;&rarr;&nbsp; Domain Layer (thuần Kotlin) &nbsp;&larr;&nbsp; Data Layer
-</div>
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Giao diện</h2><p>Bạn nhập “Làm bài tập Android” rồi bấm Lưu</p></div><div class="unit"><div class="eyebrow">02</div><h2>Xử lý yêu cầu</h2><p>ViewModel gọi hàm thêm công việc trong ứng dụng</p></div><div class="unit"><div class="eyebrow">03</div><h2>Lưu dữ liệu</h2><p>Repository lưu vào Room và lên lịch gửi đến server</p></div></div>
+
+<div class="insight">Mỗi phần phụ trách một việc nên nhóm có thể kiểm thử từng phần riêng</div>
 
 <!--
 Lời nói mẫu (~45s):
@@ -61,30 +53,13 @@ Chỉ từ trái sang phải trên sơ đồ:
 
 ---
 
-# Single Source of Truth (SSOT)
+<div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-2 gap-6 mt-4">
-<div class="bp-panel">
-  <h2>Dual Source (dễ lỗi)</h2>
-  <ul class="mt-2 space-y-2">
-    <li>UI hiển thị thẳng từ API</li>
-    <li>Song song lưu bản khác ở DB</li>
-    <li>Lệch dữ liệu khi sửa offline</li>
-  </ul>
-</div>
-<div class="bp-panel" style="border-color: var(--bp-teal);">
-  <h2>SSOT (Room)</h2>
-  <ul class="mt-2 space-y-2">
-    <li>UI chỉ nghe <code>Flow</code> từ Room</li>
-    <li>API ghi vào Room, không đẩy lên UI</li>
-    <li>Đồng nhất toàn ứng dụng</li>
-  </ul>
-</div>
-</div>
+# Danh sách trên màn hình lấy từ một nơi
 
-<div class="bp-callout mt-6 text-center text-base">
-  <strong>Network</strong> là nguồn đồng bộ &nbsp;&bull;&nbsp; <strong>Room</strong> là nguồn hiển thị
-</div>
+<div class="pathway"><strong>Server</strong><span>→</span><strong>Room trên máy</strong><span>→</span><strong>Giao diện</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Khi mở ứng dụng</h2><p>Màn hình đọc danh sách đã lưu trong Room</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi có dữ liệu mới</h2><p>Ứng dụng cập nhật Room, rồi Flow báo cho màn hình vẽ lại</p></div></div>
+
+<div class="insight">Room là nguồn dữ liệu duy nhất cho giao diện, còn gọi là Single Source of Truth (SSOT)</div>
 
 <!--
 Lời nói mẫu (~45s):
@@ -95,29 +70,25 @@ Câu chốt: Network là nguồn đồng bộ, Room mới là nguồn hiển th�
 
 ---
 
-# UDF & Modeling UI State
+<div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-12 gap-5 items-start mt-2">
-<div class="col-span-5 space-y-3">
-  <div class="bp-panel">
-    <h2>1 — Immutable UiState</h2>
-    <p>1 <code>data class</code> duy nhất cho cả màn hình</p>
-  </div>
-  <div class="bp-panel">
-    <h2>2 — One-off Events (<code>Channel</code>)</h2>
-    <p>Tách Snackbar tránh lặp khi xoay máy</p>
-  </div>
-  <div class="bp-panel">
-    <h2>3 — Ngữ nghĩa rõ</h2>
-    <p><code>Offline</code> &bull; <code>Pending</code> &bull; <code>Conflict</code></p>
-  </div>
-</div>
-<div class="col-span-7">
+# Màn hình cần nhớ những gì?
 
-<<< @/snippets/TaskListUiState.kt#ui-state-udf
+<div class="sample"><div class="explain"><h2>Trạng thái màn hình</h2><p>Danh sách, từ khóa và tình trạng mạng quyết định nội dung hiển thị</p><h2>Thông báo một lần</h2><p>Ứng dụng gửi thông báo “Đã lưu” qua Channel để tránh hiện lại khi xoay máy</p></div>
+<div class="source">
+<div class="eyebrow">TaskListUiState.kt<span>Kotlin</span></div>
+
+```kotlin {2-3}
+val tasks: List<Task> = emptyList()
+val searchQuery: String = ""
+val isOnline: Boolean = true
+val isLoading: Boolean = true
+```
 
 </div>
 </div>
+
+<div class="insight">Dữ liệu đi xuống giao diện → thao tác của bạn quay về ViewModel (UDF)</div>
 
 <!--
 Lời nói mẫu (~50s):
@@ -128,28 +99,18 @@ Riêng sự kiện hiện 1 lần (Snackbar) tách qua Channel + receiveAsFlow()
 
 ---
 
-# Process Death & `SavedStateHandle`
+<div class="folio"><b>Android Offline-First</b><span>Kiến trúc ứng dụng</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-2 gap-5 mt-3">
-<div class="bp-panel">
-  <h2>Xoay màn hình</h2>
-  <p class="mt-1"><code>ViewModel</code> <strong>còn sống</strong> → giữ nguyên RAM</p>
-</div>
-<div class="bp-panel" style="border-color: var(--bp-conflict);">
-  <h2>Process Death (thiếu RAM)</h2>
-  <p class="mt-1"><code>ViewModel</code> <strong>bị hủy sạch</strong></p>
-</div>
-</div>
+# Xoay máy khác gì khi Android dừng ứng dụng?
 
-<div class="mt-4">
+| Tình huống|Điều gì xảy ra? |
+| :---|:--- |
+| Xoay màn hình|ViewModel thường vẫn giữ danh sách đang xem |
+| Android dừng tiến trình|Dữ liệu chỉ nằm trong bộ nhớ sẽ mất |
+| Quay lại màn hình cũ|Ứng dụng đọc lại công việc từ Room |
+| Khôi phục ô tìm kiếm|SavedStateHandle có thể trả lại từ khóa khi Android khôi phục màn hình |
 
-<<< @/snippets/TaskListViewModel.kt#saved-state-handle
-
-</div>
-
-<div class="bp-callout mt-4">
-  <strong>Room DB</strong> giữ dữ liệu lớn &nbsp;&bull;&nbsp; <strong>SavedStateHandle</strong> giữ query / filter nhẹ
-</div>
+<div class="insight">Công việc cần được lưu lâu dài, còn từ khóa chỉ cần cho lần xem đang dở</div>
 
 <!--
 Lời nói mẫu (~50s) + chuyển phần:

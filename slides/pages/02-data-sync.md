@@ -2,8 +2,11 @@
 layout: section
 ---
 
-# Phần 2: Room, Outbox & Conflict
-**Phan Ngọc Thức (24120228)**
+<div class="chapter">02</div>
+
+# Lưu trên máy, gửi khi có mạng
+
+<div class="question">Nếu hai người cùng sửa “Làm bài tập Android”, bản nào sẽ được giữ?</div><div class="byline">Phan Ngọc Thức · 24120228</div>
 
 <!--
 *Khoảng 20 giây*
@@ -19,27 +22,26 @@ Vậy những thay đổi đó được lưu ở đâu? Khi có mạng trở l�
 
 ---
 
-# Room Entity phục vụ Đồng bộ
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-12 gap-5 items-start mt-2">
-<div class="col-span-5 space-y-2.5">
-  <div class="bp-panel">
-    <h2>Metadata bắt buộc</h2>
-    <ul class="mt-1.5 space-y-1.5">
-      <li><code>id</code>: <strong>Client UUID</strong> (idempotent)</li>
-      <li><code>version</code>: Optimistic Locking</li>
-      <li><code>isDeleted</code>: Xóa mềm (Tombstone)</li>
-      <li><code>syncStatus</code>: <code>SYNCED / PENDING / CONFLICT</code></li>
-      <li><code>conflictServer*</code>: Snapshot 409</li>
-    </ul>
-  </div>
-</div>
-<div class="col-span-7">
+# Room lưu gì ngoài tên công việc?
 
-<<< @/snippets/TaskEntity.kt#task-entity
+<div class="sample"><div class="explain"><h2>Nhận diện công việc</h2><p>Máy tự tạo mã UUID cho từng việc. Trường version cho biết bạn sửa từ bản nào</p><h2>Theo dõi thay đổi</h2><p>isDeleted đánh dấu việc đã xóa. syncStatus cho biết việc nào còn chờ gửi</p></div>
+<div class="source">
+<div class="eyebrow">TaskEntity.kt<span>Kotlin</span></div>
+
+```kotlin {1|4}
+@PrimaryKey val id: String,
+val version: Int,
+val isDeleted: Boolean = false,
+val syncStatus: SyncStatus = SyncStatus.SYNCED,
+val conflictServerTitle: String? = null,
+```
 
 </div>
 </div>
+
+<div class="insight">Khi hai bản khác nhau, nhóm trường conflictServer lưu bản server để bạn đối chiếu</div>
 
 <!--
 *Khoảng 50 giây*
@@ -50,7 +52,7 @@ Mọi người có thể hiểu Room giúp ứng dụng làm việc với cơ s�
 
 Tuy nhiên, đối với một ứng dụng Offline-First, ngoài những thông tin cơ bản như tên và mô tả công việc, nhóm em cần lưu thêm một số trường để phục vụ đồng bộ.
 
-*Chỉ vào các trường bên trái slide.*
+*Chỉ vào các trường bên phải slide.*
 
 Thứ nhất là ID. Nhóm em sử dụng UUID do chính điện thoại tạo ra để hạn chế trường hợp hai thiết bị tạo công việc bị trùng ID khi đang offline.
 
@@ -67,26 +69,13 @@ Sau khi đã có cấu trúc lưu trữ như vậy, chúng ta sẽ xem ứng d�
 
 ---
 
-# Đọc & Ghi Offline-First
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-2 gap-6 mt-4">
-<div class="bp-panel">
-  <h2>Đọc (Read)</h2>
-  <ul class="mt-2 space-y-2">
-    <li><strong>Cache-then-Network</strong></li>
-    <li><strong>Stale-While-Revalidate</strong></li>
-    <li><strong>Room Flow</strong> phát tức thì</li>
-  </ul>
-</div>
-<div class="bp-panel" style="border-color: var(--bp-teal);">
-  <h2>Ghi (Write)</h2>
-  <ul class="mt-2 space-y-2">
-    <li><strong>Optimistic UI</strong> (&lt;16ms)</li>
-    <li><strong>Atomic <code>@Transaction</code></strong> (Task + Outbox)</li>
-    <li>Gắn nhãn <span class="bp-badge bp-badge-pending">Chờ đồng bộ</span></li>
-  </ul>
-</div>
-</div>
+# Vừa bấm Lưu, bạn đã thấy công việc mới
+
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Khi mở danh sách</h2><p>Ứng dụng đọc từ Room trước, rồi lấy bản mới từ server nếu có mạng</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi thêm công việc</h2><p>Room lưu “Làm bài tập Android” và lệnh cần gửi cùng lúc</p></div></div><div class="pathway"><strong>Bấm Lưu</strong><span>→</span><strong>Hiện trên máy</strong><span>→</span><strong>Chờ đồng bộ</strong></div>
+
+<div class="insight">Giao diện phản hồi ngay cả khi server chưa trả lời • Đây là cách Optimistic UI hoạt động</div>
 
 <!--
 *Khoảng 45 giây*
@@ -114,28 +103,17 @@ Nhưng có một vấn đề là khi mạng trở lại, làm sao ứng dụng n
 
 ---
 
-# Outbox Pattern & Coalescing
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-12 gap-5 items-start mt-2">
-<div class="col-span-5 space-y-3">
-  <div class="bp-panel">
-    <h2>Hàng đợi <code>outbox_operations</code></h2>
-    <ul class="mt-1.5 space-y-1.5">
-      <li>Lưu <code>CREATE / UPDATE / DELETE</code> (FIFO)</li>
-      <li>Theo dõi <code>retryCount</code>, <code>lastError</code></li>
-      <li>Cờ <code>forceOverwrite</code> khi giải quyết 409</li>
-    </ul>
-  </div>
-  <div class="bp-callout">
-    <strong>Coalescing:</strong> Tạo rồi xóa offline &rarr; dọn sạch cả 2 bảng → <strong>0 API call</strong>
-  </div>
-</div>
-<div class="col-span-7">
+# Outbox nhớ những gì cần gửi
 
-<<< @/snippets/OutboxOperationEntity.kt#outbox-entity
+| Bạn làm gì khi mất mạng?|Trong Outbox|Khi có mạng |
+| :---|:---|:--- |
+| Tạo “Làm bài tập”|CREATE|Gửi lệnh tạo |
+| Đổi tên thành “Làm bài tập Android”|Vẫn một CREATE|Gửi tên mới nhất |
+| Xóa trước khi từng gửi|Trống|Không cần gọi API cho việc này |
 
-</div>
-</div>
+<div class="insight">Gộp lệnh (coalescing) giúp tránh gửi những thay đổi đã bị hủy</div>
 
 <!--
 *Khoảng 55 giây*
@@ -148,7 +126,7 @@ Trong ứng dụng của nhóm em cũng tương tự. Mỗi khi người dùng t
 
 Bảng này lưu loại thao tác, số lần gửi lại và lỗi gần nhất nếu có.
 
-*Chỉ vào ô Coalescing phía dưới.*
+*Chỉ vào dòng cuối bảng.*
 
 Ngoài ra nhóm em còn áp dụng một kỹ thuật gọi là Coalescing, có thể hiểu đơn giản là gộp hoặc loại bỏ những thao tác không cần thiết.
 
@@ -163,25 +141,30 @@ Tuy nhiên, lúc này chúng ta có hai bảng cần cập nhật cùng lúc. V�
 
 ---
 
-# Atomic `@Transaction` trong `TaskDao`
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-12 gap-4 items-start mt-2">
-<div class="col-span-4 space-y-2.5">
-  <div class="bp-panel">
-    <h2>All-or-Nothing</h2>
-    <ul class="mt-1.5 space-y-1.5">
-      <li>Ghi <code>tasks</code> + <code>outbox</code> cùng transaction</li>
-      <li><code>PENDING_CREATE</code> + sửa &rarr; giữ <code>CREATE</code></li>
-      <li><code>PENDING_CREATE</code> + xóa &rarr; xóa sạch local</li>
-    </ul>
-  </div>
-</div>
-<div class="col-span-8">
+# Nếu ứng dụng tắt giữa hai lần ghi thì sao?
 
-<<< @/snippets/TaskDao.kt#dao-transaction
+<div class="sample"><div class="explain"><h2>Bảng tasks</h2><p>Lưu nội dung công việc để bạn xem lại trên máy</p><h2>Bảng outbox_operations</h2><p>Lưu lệnh CREATE để ứng dụng nhớ gửi công việc lên server</p></div>
+<div class="source">
+<div class="eyebrow">TaskDao.kt<span>Kotlin</span></div>
+
+```kotlin {1|3-4}
+@Transaction
+suspend fun saveLocalMutationAndEnqueue(…) {
+    upsert(task)
+    insertOutboxOp(
+        OutboxOperationEntity(
+            taskId = task.id, opType = opType
+        )
+    )
+}
+```
 
 </div>
 </div>
+
+<div class="insight">Với @Transaction, Room lưu cả hai thay đổi hoặc hoàn tác cả hai</div>
 
 <!--
 *Khoảng 45 giây*
@@ -205,20 +188,13 @@ Như vậy dữ liệu đã được lưu an toàn trên thiết bị. Tiếp th
 
 ---
 
-# Pha 1: Optimistic Write & Push Outbox
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-```mermaid
-flowchart LR
-    U["Create / Edit"] -->|"@Transaction"| DB1[("Task + Outbox")]
-    DB1 -->|"Flow"| UI1["UI: PENDING"]
-    DB1 -->|"FIFO + Mutex"| API1["POST / PUT / DELETE"]
-    API1 -->|"200 / 201"| OK["SYNCED + Xóa Outbox"]
-    API1 -->|"409"| CF["CONFLICT + Snapshot"]
-```
+# Gửi thay đổi lên server
 
-<div class="bp-callout mt-6 text-center">
-  Gặp <strong>409 Conflict</strong> &rarr; gỡ lệnh khỏi Outbox → tránh retry vô tận
-</div>
+<div class="pathway"><strong>Outbox</strong><span>→</span><strong>SyncEngine</strong><span>→</span><strong>Server</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>200 hoặc 201</h2><p>Server đã nhận thay đổi → ứng dụng gỡ lệnh đã gửi khỏi Outbox</p></div><div class="unit"><div class="eyebrow">02</div><h2>409 do hai bản khác nhau</h2><p>Ứng dụng giữ cả hai bản để bạn so sánh và dừng gửi lại lệnh cũ</p></div></div>
+
+<div class="insight">SyncEngine đọc các lệnh theo thứ tự và gửi lần lượt từng lệnh</div>
 
 <!--
 *Khoảng 45 giây*
@@ -227,13 +203,13 @@ flowchart LR
 
 Quá trình đồng bộ của nhóm em được chia thành hai pha. Pha đầu tiên là Push, tức là đẩy những thay đổi từ điện thoại lên server.
 
-Nhìn từ trái sang phải của sơ đồ, khi người dùng tạo hoặc chỉnh sửa công việc, dữ liệu sẽ được lưu vào Room và Outbox trong cùng một Transaction.
+Khi người dùng tạo hoặc chỉnh sửa công việc, dữ liệu sẽ được lưu vào Room và Outbox trong cùng một Transaction.
 
 Sau đó giao diện hiển thị trạng thái Pending, tức là đang chờ đồng bộ.
 
 Khi có kết nối mạng, SyncEngine sẽ lấy lần lượt các thao tác trong Outbox và gọi API tương ứng. Lệnh nào vào trước sẽ được xử lý trước.
 
-*Chỉ vào hai nhánh cuối sơ đồ.*
+*Chỉ vào hai kết quả bên dưới.*
 
 Nếu server trả về mã thành công như 200 hoặc 201, ứng dụng sẽ chuyển trạng thái sang SYNCED và xóa lệnh đã xử lý khỏi Outbox.
 
@@ -244,19 +220,24 @@ Chi tiết về lỗi 409 em sẽ trình bày ở những slide tiếp theo.
 
 ---
 
-# Pha 2: Safe Pull Merge
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-```mermaid
-flowchart LR
-    API2["GET /api/tasks"] --> CHK{"Local == SYNCED?"}
-    CHK -->|"Có"| MERGE["Cập nhật từ Server"]
-    CHK -->|"PENDING / CONFLICT"| KEEP["Giữ nguyên Local"]
-    MERGE --> DB2[("Room SSOT -> UI")]
+# Tải về mà không mất phần vừa sửa
+
+<div class="sample"><div class="explain"><h2>Chưa có hoặc đã đồng bộ</h2><p>Có thể lấy dữ liệu từ server để cập nhật Room</p><h2>Đang chờ gửi hoặc có xung đột</h2><p>Giữ lại bản trên điện thoại để bạn không mất phần vừa sửa</p></div>
+<div class="source">
+<div class="eyebrow">SyncEngine.kt<span>Kotlin</span></div>
+
+```kotlin {2-3}
+val canOverwrite =
+    local == null ||
+    local.syncStatus == SyncStatus.SYNCED
 ```
 
-<div class="bp-callout mt-6 text-center">
-  Chỉ ghi đè dòng <code>SYNCED</code> &mdash; bảo vệ tuyệt đối thay đổi chưa đồng bộ
 </div>
+</div>
+
+<div class="insight">Ví dụ, bản cũ <s>Làm bài tập</s> trên server sẽ không ghi đè tên mới <mark>Làm bài tập Android</mark> đang chờ gửi</div>
 
 <!--
 *Khoảng 45 giây*
@@ -269,7 +250,7 @@ Ví dụ trên server đang có công việc tên là “Làm bài tập”, nh�
 
 Nếu lúc này ứng dụng lấy bản cũ từ server về ghi đè thì phần chỉnh sửa của em sẽ bị mất.
 
-*Chỉ vào hình thoi giữa sơ đồ.*
+*Chỉ vào điều kiện canOverwrite.*
 
 Vì vậy, trước khi cập nhật, ứng dụng sẽ kiểm tra trạng thái của từng công việc.
 
@@ -286,18 +267,18 @@ Vậy trong trường hợp cả điện thoại và server đều chỉnh sửa
 
 ---
 
-# 4 chiến lược Conflict Resolution
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-| Chiến lược | Cơ chế | Ưu / Nhược |
-| :--- | :--- | :--- |
-| **Last-Write-Wins** | So `updatedAt` | Đơn giản, dễ mất data khi lệch giờ |
-| **Server / Client-Wins** | Một phía đè | Không hỏi user, dễ đè nhầm |
-| **Optimistic Locking** | `baseVersion` + `409` | **Chính xác 100%**, cần UI đối chiếu |
-| **CRDT / Field Merge** | Gộp từng trường | Mượt nhất, triển khai phức tạp |
+# Hai người cùng sửa, ai quyết định bản cuối?
 
-<div class="bp-callout mt-5">
-  Nhóm chọn <strong>Optimistic Locking (HTTP 409)</strong> — 3 lựa chọn cho user
-</div>
+| Cách xử lý|Quy tắc|Điểm cần cân nhắc |
+| :---|:---|:--- |
+| Lấy bản sửa sau|So thời gian cập nhật|Đồng hồ hai máy có thể lệch |
+| Ưu tiên một phía|Luôn lấy bản máy hoặc server|Có thể mất nội dung bên kia |
+| **Kiểm tra phiên bản**|**Báo khi bản gốc đã thay đổi**|**Cần cho người dùng chọn** |
+| Gộp từng trường|Kết hợp các thay đổi|Cần quy tắc cho từng loại dữ liệu |
+
+<div class="insight">Nhóm chọn Optimistic Locking để phát hiện hai người đang sửa từ các phiên bản khác nhau</div>
 
 <!--
 *Khoảng 60 giây*
@@ -323,25 +304,13 @@ Trong ứng dụng này, nhóm em lựa chọn Optimistic Locking vì có thể 
 
 ---
 
-# Bắt HTTP 409 trong `SyncEngine`
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-12 gap-4 items-start mt-2">
-<div class="col-span-4 space-y-2.5">
-  <div class="bp-panel">
-    <h2>Khi nhận <code>409</code></h2>
-    <ul class="mt-1.5 space-y-1.5">
-      <li>Parse <code>serverTask</code></li>
-      <li>Lưu snapshot, gắn <code>CONFLICT</code></li>
-      <li><strong>Xóa Outbox Op</strong></li>
-    </ul>
-  </div>
-</div>
-<div class="col-span-8">
+# Vì sao server trả về HTTP 409?
 
-<<< @/snippets/SyncEngine.kt#sync-conflict-handling
+<div class="pathway"><strong>Máy đang sửa bản 1</strong><span>→</span><strong>Server đã có bản 2</strong><span>→</span><strong class="conflict">HTTP 409</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Trên điện thoại</h2><p>Bạn đổi tên thành “Làm bài tập Android” khi đang mất mạng</p></div><div class="unit"><div class="eyebrow">02</div><h2>Trên server</h2><p>Một bạn khác đã đổi tên thành “Làm bài tập Kotlin” và lưu trước</p></div></div>
 
-</div>
-</div>
+<div class="insight">Gửi lại nguyên yêu cầu vẫn dựa trên bản 1 → ứng dụng cần đối chiếu hai bản trước</div>
 
 <!--
 *Khoảng 50 giây*
@@ -360,9 +329,9 @@ Khi có mạng trở lại, điện thoại gửi yêu cầu cập nhật lên s
 
 Server kiểm tra thấy phiên bản hiện tại đã là số 2 nên từ chối cập nhật và trả về mã HTTP 409 Conflict.
 
-*Chỉ vào đoạn code.*
+*Chỉ vào hai phiên bản trên sơ đồ.*
 
-Khi nhận được lỗi này, SyncEngine sẽ thực hiện ba việc.
+Trước tiên, SyncEngine kiểm tra xem server đã lưu thay đổi của mình ở lần gửi trước chưa. Nếu đúng thì ứng dụng đối chiếu lại phiên bản. Nếu hai bên thực sự sửa khác nhau như trong ví dụ này, SyncEngine sẽ thực hiện ba việc.
 
 Đầu tiên là lấy dữ liệu mới nhất mà server trả về, tiếp theo là lưu dữ liệu đó vào Room và đánh dấu trạng thái CONFLICT.
 
@@ -373,25 +342,17 @@ Lý do phải xóa là vì đây là lỗi xung đột phiên bản. Nếu cứ 
 
 ---
 
-# Giải quyết Conflict trong `Repository`
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-12 gap-4 items-start mt-2">
-<div class="col-span-4 space-y-2.5">
-  <div class="bp-panel">
-    <h2>3 lựa chọn</h2>
-    <ul class="mt-1.5 space-y-1.5">
-      <li><code>KEEP_SERVER</code>: lấy bản Server</li>
-      <li><code>KEEP_LOCAL</code>: ghi đè (<code>force</code>)</li>
-      <li><code>MERGE_BOTH</code>: gộp cả hai</li>
-    </ul>
-  </div>
-</div>
-<div class="col-span-8">
+# Bạn muốn giữ tên nào?
 
-<<< @/snippets/OfflineFirstTaskRepository.kt#conflict-resolve
+| Lựa chọn|Tên sau khi chọn|Ứng dụng làm gì? |
+| :---|:---|:--- |
+| Giữ bản server|Làm bài tập Kotlin|Cập nhật Room |
+| Giữ bản máy|Làm bài tập Android|Gửi bản trên máy lên server |
+| Gộp cả hai|Làm bài tập Android &#124; Làm bài tập Kotlin|Gửi tiêu đề đã ghép |
 
-</div>
-</div>
+<div class="insight">Khi giữ bản máy hoặc gộp, ứng dụng tạo lệnh cập nhật mới và cho phép ghi đè</div>
 
 <!--
 *Khoảng 50 giây*
@@ -417,32 +378,13 @@ Như vậy, người dùng có thể chủ động lựa chọn cách xử lý p
 
 ---
 
-# Mở rộng: Paging 3 + `RemoteMediator`
+<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-<div class="grid grid-cols-12 gap-5 items-center mt-4">
-<div class="col-span-6">
+# Nếu danh sách có hàng nghìn công việc?
 
-```mermaid
-flowchart TB
-    UI["LazyColumn"] <--> PAGER["Pager (Room)"]
-    PAGER <--> MED["RemoteMediator"]
-    MED --> API["REST API"]
-    MED -->|"@Transaction"| ROOM[("Items + RemoteKeys")]
-    ROOM -->|"Invalidate"| PAGER
-```
+<div class="pathway"><strong>Cuộn xuống</strong><span>→</span><strong>Tải trang tiếp theo</strong><span>→</span><strong>Lưu vào Room</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Ứng dụng hiện tại</h2><p>Danh sách nhỏ nên Room và Flow đã đủ để cập nhật màn hình</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi cần phân trang</h2><p>Paging 3 dùng RemoteMediator để tải thêm dữ liệu và lưu vị trí đọc tiếp</p></div></div>
 
-</div>
-<div class="col-span-6 space-y-3">
-  <div class="bp-panel">
-    <h2>Chọn công cụ đúng</h2>
-    <ul class="mt-1.5 space-y-2">
-      <li><strong>Room <code>Flow</code>:</strong> &lt; vài nghìn dòng (app demo)</li>
-      <li><strong>Paging 3:</strong> danh sách rất lớn (Feed, Shop)</li>
-      <li>Cần thêm bảng <code>RemoteKeys</code></li>
-    </ul>
-  </div>
-</div>
-</div>
+<div class="insight">Dù tải từng trang, giao diện vẫn đọc dữ liệu từ Room</div>
 
 <!--
 *Khoảng 40 giây*
@@ -455,7 +397,7 @@ Tuy nhiên, nếu chúng ta xây dựng một ứng dụng như Facebook hoặc 
 
 Trong trường hợp đó, chúng ta có thể sử dụng Paging 3 để chia dữ liệu thành từng trang. Khi người dùng cuộn xuống, ứng dụng mới tải thêm dữ liệu cần thiết.
 
-*Chỉ vào sơ đồ bên trái.*
+*Chỉ vào sơ đồ phía trên.*
 
 RemoteMediator sẽ đóng vai trò trung gian, lấy dữ liệu từ server về và lưu vào Room. Giao diện vẫn tiếp tục đọc dữ liệu từ Room.
 
