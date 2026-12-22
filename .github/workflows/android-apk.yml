@@ -2,6 +2,11 @@ name: Build Android debug APK
 
 on:
   workflow_dispatch:
+    inputs:
+      emulator:
+        description: Start Android 13, verify the app and save a screenshot
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -36,3 +41,49 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  emulator:
+    if: github.event_name == 'workflow_dispatch' && inputs.emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: app-debug
+      - name: Allow this runner to use KVM
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Prepare launch check
+        run: |
+          cat > check.sh <<'EOF'
+          set -euo pipefail
+          adb install app-debug.apk
+          adb shell am start -W -n com.nhom4.offlinefirst/.MainActivity
+          for i in {1..15}; do
+            adb shell uiautomator dump /sdcard/screen.xml || true
+            adb exec-out cat /sdcard/screen.xml > screen.xml || true
+            if grep -q 'OfflineFirst Tasks' screen.xml; then
+              sleep 3
+              adb exec-out screencap -p > android.png
+              adb shell pidof com.nhom4.offlinefirst
+              exit 0
+            fi
+            sleep 2
+          done
+          adb exec-out screencap -p > android.png
+          exit 1
+          EOF
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 33
+          arch: x86_64
+          target: default
+          profile: pixel_4
+          disable-animations: true
+          script: bash check.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-screen
+          path: android.png
+          retention-days: 7
