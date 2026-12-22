@@ -223,6 +223,18 @@
       padding: 24px 0;
       text-align: center;
     }
+    @media (min-width: 921px) and (max-height: 600px) {
+      .container { padding: 9px 12px; }
+      header { margin-bottom: 8px; }
+      header h1, header .subtitle { display: none; }
+      header { float: right; }
+      .fault-bar { padding: 4px; margin-bottom: 8px; gap: 5px; }
+      .fault-label { display: none; }
+      .grid { clear: both; gap: 12px; }
+      .panel { padding: 10px; }
+      .panel-header { margin-bottom: 8px; }
+      .task-list, .log-list { max-height: calc(100vh - 130px); overflow-y: auto; }
+    }
   </style>
 </head>
 <body>
@@ -304,13 +316,17 @@
       return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function render(data) {
       const { tasks, config, logs, lanUrls = [] } = data;
       const urlsEl = document.getElementById('server-urls');
-      if (urlsEl) {
+      if (urlsEl && location.protocol === 'https:') {
+        urlsEl.textContent = location.origin + '/';
+      } else if (urlsEl) {
         const lanText = lanUrls.length
           ? ` &bull; Điện thoại (Wi-Fi): ${lanUrls.map((u) => `<code>${escapeHtml(u)}</code>`).join(' ')}`
           : '';
@@ -332,7 +348,7 @@
               <p class="task-title">${escapeHtml(t.title)}</p>
               <p class="task-desc">${escapeHtml(t.description || '—')}</p>
             </div>
-            ${!t.isDeleted ? `<button class="warning" onclick="simulateServerEdit('${escapeHtml(t.id)}')">Sửa trên Server (Tạo Conflict)</button>` : ''}
+            ${!t.isDeleted ? `<button class="warning" data-task="${escapeHtml(t.id)}" onclick="simulateServerEdit(this.dataset.task)">Sửa trên Server (Tạo Conflict)</button>` : ''}
           </div>
           <div class="meta-row">
             <span class="pill pill-version mono">v${t.version}</span>

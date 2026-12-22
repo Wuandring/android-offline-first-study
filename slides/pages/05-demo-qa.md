@@ -18,12 +18,12 @@ Mở ứng dụng và bảng theo dõi yêu cầu trên web cạnh nhau.
 
 # Kiến trúc Môi trường Live Demo
 
-<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Trên máy ảo Android</h2><p>Tạo và sửa công việc, xem nhãn trạng thái và số lệnh còn chờ</p></div><div class="unit"><div class="eyebrow">02</div><h2>Trên trình duyệt</h2><p>Mở localhost:3000 để xem server nhận yêu cầu nào và trả về mã gì</p></div></div><div class="pathway"><strong>Máy ảo</strong><span>→</span><strong>10.0.2.2:3000</strong><span>→</span><strong>Server trên máy tính</strong></div>
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Trên máy ảo Android</h2><p>Tạo và sửa công việc, xem nhãn trạng thái và số lệnh còn chờ</p></div><div class="unit"><div class="eyebrow">02</div><h2>Trên trình duyệt</h2><p>Theo dõi yêu cầu và mã phản hồi trên dashboard ngay trong slide</p></div></div><div class="pathway"><strong>Appetize</strong><span>→</span><strong>HTTPS</strong><span>→</span><strong>Node.js trên Render</strong></div>
 
 <div class="insight">Trước khi thử, chờ đủ 5 công việc mẫu và kiểm tra Outbox đang trống</div>
 
 <!--
-Chạy npm start trong thư mục mock-server và mở ứng dụng trên máy ảo. Đặt trình duyệt tại http://localhost:3000 cạnh máy ảo để cả lớp theo dõi từng yêu cầu gửi đến server.
+Mở slide Đồng bộ trực tiếp, sao chép URL server rồi mở Android. Dán URL trong Cài đặt, kiểm tra kết nối và lưu. Dùng Sim Offline cho các ví dụ về Outbox và xung đột. Demo dừng tiến trình bằng adb cần máy ảo cục bộ.
 -->
 
 ---
@@ -72,6 +72,18 @@ Dùng adb shell am kill com.nhom4.offlinefirst rồi kiểm tra bằng adb shell
 
 <!--
 Để chứng minh Worker tự thử lại, chờ thấy một lần POST lặp lại khi lỗi còn bật rồi khôi phục server. Không chuyển mạng, không bấm Đồng bộ ngay. Nếu có GET nền, phân biệt với tìm kiếm bằng việc không có từ khóa trong URL. Dùng TaskListViewModelTest để chứng minh số truy vấn tới repository, vì log HTTP không ghi các truy vấn Room. Nếu đã hết lượt, giải thích việc chạy mới khi bấm đồng bộ thủ công và trả server về Bình thường (0ms).
+-->
+
+---
+
+<div class="folio"><b>Android Offline-First</b><span>Appetize · Mock Server</span><i>{{ $page }} / {{ $nav.total }}</i></div>
+
+# Đồng bộ trực tiếp
+
+<LiveDemo />
+
+<!--
+Mở dashboard và dùng cùng URL trong Cài đặt của app Android. Kiểm tra kết nối, lưu và đồng bộ. Đợi 5 công việc mẫu và Outbox trống.
 -->
 
 ---
