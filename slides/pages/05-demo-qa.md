@@ -18,12 +18,12 @@ Mở ứng dụng và bảng theo dõi yêu cầu trên web cạnh nhau.
 
 # Kiến trúc Môi trường Live Demo
 
-<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Trên máy ảo Android</h2><p>Tạo và sửa công việc, xem nhãn trạng thái và số lệnh còn chờ</p></div><div class="unit"><div class="eyebrow">02</div><h2>Trên trình duyệt</h2><p>Theo dõi yêu cầu và mã phản hồi trên dashboard ngay trong slide</p></div></div><div class="pathway"><strong>Appetize</strong><span>→</span><strong>HTTPS</strong><span>→</span><strong>Node.js trên Render</strong></div>
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Trên máy ảo Android</h2><p>Tạo và sửa công việc, xem nhãn trạng thái và số lệnh còn chờ</p></div><div class="unit"><div class="eyebrow">02</div><h2>Trên trình duyệt</h2><p>Theo dõi yêu cầu và mã phản hồi trên dashboard ngay trong slide</p></div></div><div class="pathway"><strong>Android Emulator</strong><span>→</span><strong>HTTPS</strong><span>→</span><strong>Node.js trên Render</strong></div>
 
 <div class="insight">Trước khi thử, chờ đủ 5 công việc mẫu và kiểm tra Outbox đang trống</div>
 
 <!--
-Mở slide Đồng bộ trực tiếp rồi bấm Mở Android. App tự kết nối với Render. Dùng Sim Offline cho các ví dụ về Outbox và xung đột. Demo dừng tiến trình bằng adb cần máy ảo cục bộ.
+Mở slide Đồng bộ trực tiếp cạnh cửa sổ Android Emulator. App tự kết nối với Render. Dùng Sim Offline cho các ví dụ về Outbox và xung đột.
 -->
 
 ---
@@ -43,7 +43,7 @@ Mở slide Đồng bộ trực tiếp rồi bấm Mở Android. App tự kết n
 <div class="insight">Đối chiếu số lệnh chờ trên điện thoại với từng yêu cầu server nhận được</div>
 
 <!--
-Dành khoảng 5 phút cho cả phần demo. Mở dashboard và Android cạnh nhau. Chọn Bình thường và bắt đầu khi Outbox trống. Dùng biểu tượng Wi-Fi trong app để giả lập mất mạng, giữ kết nối của máy đang chiếu. Nếu hết phút Appetize, có thể dùng APK trên điện thoại Android với cùng dashboard.
+Dành khoảng 5 phút cho cả phần demo. Mở dashboard và Android cạnh nhau. Chọn Bình thường và bắt đầu khi Outbox trống. Dùng biểu tượng Wi-Fi trong app để giả lập mất mạng, giữ kết nối của máy đang chiếu. Nếu máy ảo khởi động chậm, có thể dùng APK trên điện thoại Android với cùng dashboard.
 -->
 
 ---
@@ -52,7 +52,7 @@ Dành khoảng 5 phút cho cả phần demo. Mở dashboard và Android cạnh n
 
 # Demo 1 · Đọc dữ liệu khi mất mạng
 
-<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tải dữ liệu</h2><p>Chờ 5 công việc mẫu hiện trên Android rồi chọn một tên để đối chiếu</p></div><div class="unit"><div class="eyebrow">02</div><h2>Giả lập Offline</h2><p>Bấm biểu tượng Wi-Fi trong app và giữ phiên Appetize đang chạy</p></div><div class="unit"><div class="eyebrow">03</div><h2>Tìm “Flow”</h2><p>Gõ từ khóa, chờ 300 ms rồi xóa để xem lại toàn bộ danh sách</p></div></div>
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tải dữ liệu</h2><p>Chờ 5 công việc mẫu hiện trên Android rồi chọn một tên để đối chiếu</p></div><div class="unit"><div class="eyebrow">02</div><h2>Giả lập Offline</h2><p>Bấm biểu tượng Wi-Fi trong app để chặn kết nối của riêng ứng dụng</p></div><div class="unit"><div class="eyebrow">03</div><h2>Tìm “Flow”</h2><p>Gõ từ khóa, chờ 300 ms rồi xóa để xem lại toàn bộ danh sách</p></div></div>
 
 <div class="insight">Room vẫn trả kết quả khi ứng dụng không thể gọi API</div>
 
@@ -80,12 +80,12 @@ Em tạo một việc mới rồi sửa tên. Lúc này server chưa nhận vi�
 
 # Demo 3 · Gửi lại khi ứng dụng ở nền
 
-<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tạo lỗi 500</h2><p>Tắt Giả lập Offline, bật Lỗi HTTP 500 trên web rồi tạo “Gửi từ nền”</p></div><div class="unit"><div class="eyebrow">02</div><h2>Nhấn Home</h2><p>Chờ POST 500 rồi nhấn Home của Android trên Appetize • Giữ tab mở</p></div><div class="unit"><div class="eyebrow">03</div><h2>Khôi phục server</h2><p>Chọn Bình thường trên web và theo dõi HTTP log trước khi trở lại app</p></div></div>
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tạo lỗi 500</h2><p>Tắt Giả lập Offline, bật Lỗi HTTP 500 trên web rồi tạo “Gửi từ nền”</p></div><div class="unit"><div class="eyebrow">02</div><h2>Nhấn Home</h2><p>Chờ POST 500 rồi nhấn Home trên máy ảo • Giữ máy ảo chạy</p></div><div class="unit"><div class="eyebrow">03</div><h2>Khôi phục server</h2><p>Chọn Bình thường trên web và theo dõi HTTP log trước khi trở lại app</p></div></div>
 
 <div class="insight">Nếu POST 201 xuất hiện khi app vẫn ở nền, hãy kiểm tra chỉ có một việc mới</div>
 
 <!--
-Em giữ mạng của máy ảo hoạt động nhưng cho server tạm từ chối yêu cầu. Sau khi thấy POST 500, em nhấn Home trên máy ảo, giữ nguyên phiên và chuyển server về Bình thường. Nếu có POST 201 trước khi mở lại ứng dụng, ta quan sát được việc gửi lại ở nền. Thử nghiệm này không chứng minh tiến trình đã chết hay xác định riêng WorkManager là bên gửi. Nếu Android trì hoãn hoặc phiên sắp hết hạn, báo lớp là chưa quan sát được kết quả. Không đóng tab, không bấm Đồng bộ ngay.
+Em giữ mạng của máy ảo hoạt động nhưng cho server tạm từ chối yêu cầu. Sau khi thấy POST 500, em nhấn Home trên máy ảo, giữ nguyên phiên và chuyển server về Bình thường. Nếu có POST 201 trước khi mở lại ứng dụng, ta quan sát được việc gửi lại ở nền. Thử nghiệm này không chứng minh tiến trình đã chết hay xác định riêng WorkManager là bên gửi. Nếu Android trì hoãn hoặc phiên sắp hết hạn, báo lớp là chưa quan sát được kết quả. Không tắt máy ảo, không bấm Đồng bộ ngay.
 -->
 
 ---
@@ -118,14 +118,14 @@ Em đóng vai người thứ nhất sửa trên điện thoại. Nút sửa trê
 
 ---
 
-<div class="folio"><b>Android Offline-First</b><span>Appetize · Mock Server</span><i>{{ $page }} / {{ $nav.total }}</i></div>
+<div class="folio"><b>Android Offline-First</b><span>Android Emulator · Mock Server</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
 # Đồng bộ trực tiếp
 
 <LiveDemo />
 
 <!--
-Mở dashboard trước để Render khởi động. Bấm Mở Android rồi đợi 5 công việc mẫu và Outbox trống. Chỉ cần vào Cài đặt nếu muốn đổi server.
+Mở dashboard trước để Render khởi động. Mở app trên máy ảo rồi đợi 5 công việc mẫu và Outbox trống. Chỉ cần vào Cài đặt nếu muốn đổi server.
 -->
 
 ---
