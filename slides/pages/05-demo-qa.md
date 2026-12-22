@@ -34,30 +34,72 @@ Mở slide Đồng bộ trực tiếp rồi bấm Mở Android. App tự kết n
 
 | Lần thử|Thao tác|Cùng quan sát |
 | :---|:---|:--- |
-| 01|Tắt mạng rồi mở lại ứng dụng|Danh sách cũ vẫn còn |
+| 01|Bật Giả lập Offline rồi tìm “Flow”|Room vẫn lọc được danh sách |
 | 02|Tạo, sửa rồi xóa khi chưa gửi|Outbox trở về mức cũ |
-| 03|Đóng ứng dụng rồi bật mạng|Server nhận công việc mới |
+| 03|Nhấn Home rồi khôi phục server|Theo dõi lượt gửi lại khi app ở nền |
 | 04|Sửa cùng một việc ở hai nơi|Ứng dụng cho chọn bản cần giữ |
 | 05|Gõ tìm kiếm rồi bật lỗi 500|Tìm được việc, lệnh gửi còn chờ |
 
 <div class="insight">Đối chiếu số lệnh chờ trên điện thoại với từng yêu cầu server nhận được</div>
 
 <!--
-Dành 5 phút cho cả phần demo. Chạy server ở chế độ Bình thường (0ms). Mở app, chờ đủ 5 task mẫu và Outbox trống. Dùng cùng một lần tắt Wi-Fi và dữ liệu di động cho bước 1–3. Ở bước 4 chọn task mẫu đã đồng bộ, sửa trên web bằng nút “Sửa trên Server (Tạo Conflict)” trước khi kết nối lại app. Xử lý xong xung đột rồi sang bước 5.
+Dành khoảng 5 phút cho cả phần demo. Mở dashboard và Android cạnh nhau. Chọn Bình thường và bắt đầu khi Outbox trống. Dùng biểu tượng Wi-Fi trong app để giả lập mất mạng, giữ kết nối của máy đang chiếu. Nếu hết phút Appetize, có thể dùng APK trên điện thoại Android với cùng dashboard.
 -->
 
 ---
 
 <div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
 
-# Demo 3 · Tác vụ được gửi khi màn hình app đã đóng
+# Demo 1 · Đọc dữ liệu khi mất mạng
 
-<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tắt mạng</h2><p>Tắt Wi-Fi và dữ liệu di động rồi tạo “Gửi sau khi đóng app”</p></div><div class="unit"><div class="eyebrow">02</div><h2>Dừng tiến trình</h2><p>Về màn hình chính và dùng adb để dừng tiến trình nền</p></div><div class="unit"><div class="eyebrow">03</div><h2>Bật mạng lại</h2><p>Chờ server báo POST 201 rồi mới mở lại ứng dụng</p></div></div>
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tải dữ liệu</h2><p>Chờ 5 công việc mẫu hiện trên Android rồi chọn một tên để đối chiếu</p></div><div class="unit"><div class="eyebrow">02</div><h2>Giả lập Offline</h2><p>Bấm biểu tượng Wi-Fi trong app và giữ phiên Appetize đang chạy</p></div><div class="unit"><div class="eyebrow">03</div><h2>Tìm “Flow”</h2><p>Gõ từ khóa, chờ 300 ms rồi xóa để xem lại toàn bộ danh sách</p></div></div>
 
-<div class="insight">Nếu server nhận đúng một công việc trước khi mở lại app, lượt gửi nền đã thành công</div>
+<div class="insight">Room vẫn trả kết quả khi ứng dụng không thể gọi API</div>
 
 <!--
-Dùng adb shell am kill com.nhom4.offlinefirst rồi kiểm tra bằng adb shell pidof com.nhom4.offlinefirst. Chuẩn bị adb trong PATH và một emulator đã kết nối. Tắt Sim Offline, giữ server ở Bình thường (0ms). Nếu pidof vẫn trả PID, kiểm tra app đã ở nền và ngắt debugger rồi thử am kill lần nữa. Vuốt khỏi Recents không chứng minh tiến trình đã dừng. Chỉ kết luận thành công khi có log trước lúc mở lại app. Nếu Android trì hoãn, giữ web mở và quay lại kiểm tra sau, tránh bấm Đồng bộ ngay.
+Em đã tải danh sách từ server một lần. Bây giờ em chặn kết nối của riêng ứng dụng để cả lớp vẫn xem được máy ảo. Khi em tìm “Flow”, Room lọc dữ liệu trên máy. Xóa từ khóa thì danh sách cũ hiện lại. Mình giữ chế độ offline cho lần thử tiếp theo.
+-->
+
+---
+
+<div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
+
+# Demo 2 · Gộp lệnh trong Outbox
+
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tạo khi offline</h2><p>Thêm “Học Java” khi Outbox trống → có 1 lệnh CREATE</p></div><div class="unit"><div class="eyebrow">02</div><h2>Đổi tên</h2><p>Sửa thành “Học Kotlin” → vẫn chỉ có 1 lệnh CREATE</p></div><div class="unit"><div class="eyebrow">03</div><h2>Xóa trước khi gửi</h2><p>Xóa công việc vừa tạo rồi tắt Giả lập Offline và xem HTTP log</p></div></div>
+
+<div class="insight">Outbox chuyển từ 0 → 1 → 1 → 0 • Không có yêu cầu ghi cho việc vừa xóa</div>
+
+<!--
+Em tạo một việc mới rồi sửa tên. Lúc này server chưa nhận việc đó nên chỉ cần giữ một lệnh tạo với tên mới nhất. Khi em xóa, ứng dụng bỏ cả việc lẫn lệnh tạo. Sau khi kết nối lại, có thể xuất hiện GET để tải danh sách. Điều cần kiểm tra là không có POST, PUT hay DELETE cho việc này.
+-->
+
+---
+
+<div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
+
+# Demo 3 · Gửi lại khi ứng dụng ở nền
+
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Tạo lỗi 500</h2><p>Tắt Giả lập Offline, bật Lỗi HTTP 500 trên web rồi tạo “Gửi từ nền”</p></div><div class="unit"><div class="eyebrow">02</div><h2>Nhấn Home</h2><p>Chờ POST 500 rồi nhấn Home của Android trên Appetize • Giữ tab mở</p></div><div class="unit"><div class="eyebrow">03</div><h2>Khôi phục server</h2><p>Chọn Bình thường trên web và theo dõi HTTP log trước khi trở lại app</p></div></div>
+
+<div class="insight">Nếu POST 201 xuất hiện khi app vẫn ở nền, hãy kiểm tra chỉ có một việc mới</div>
+
+<!--
+Em giữ mạng của máy ảo hoạt động nhưng cho server tạm từ chối yêu cầu. Sau khi thấy POST 500, em nhấn Home trên máy ảo, giữ nguyên phiên và chuyển server về Bình thường. Nếu có POST 201 trước khi mở lại ứng dụng, ta quan sát được việc gửi lại ở nền. Thử nghiệm này không chứng minh tiến trình đã chết hay xác định riêng WorkManager là bên gửi. Nếu Android trì hoãn hoặc phiên sắp hết hạn, báo lớp là chưa quan sát được kết quả. Không đóng tab, không bấm Đồng bộ ngay.
+-->
+
+---
+
+<div class="folio"><b>Android Offline-First</b><span>Demo trên Android</span><i>{{ $page }} / {{ $nav.total }}</i></div>
+
+# Demo 4 · Hai người cùng sửa một việc
+
+<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Sửa trên máy</h2><p>Chọn một việc đã đồng bộ, bật Giả lập Offline rồi đổi tên thành “Học Java”</p></div><div class="unit"><div class="eyebrow">02</div><h2>Sửa trên web</h2><p>Ở đúng việc đó, bấm Sửa trên Server (Tạo Conflict) để tăng phiên bản</p></div><div class="unit"><div class="eyebrow">03</div><h2>Kết nối lại</h2><p>Tắt Giả lập Offline, xem PUT 409 rồi chọn Gộp cả hai phiên bản trong app</p></div></div>
+
+<div class="insight">Đối chiếu hai tên sau khi gộp và kiểm tra lệnh PUT mới trả về 200</div>
+
+<!--
+Em đóng vai người thứ nhất sửa trên điện thoại. Nút sửa trên web đóng vai người thứ hai và thêm hậu tố phiên bản vào tên cũ. Khi điện thoại gửi bản sửa dựa trên phiên bản cũ, server trả về 409. Em cho cả lớp xem hai bản trước khi chọn Gộp. Ứng dụng gửi lại nội dung đã ghép. Chờ Outbox trống rồi mới sang demo 5.
 -->
 
 ---
