@@ -18,7 +18,7 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://10.0.2.2:3000/"
+        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://offline-first-nhom4.onrender.com/"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
