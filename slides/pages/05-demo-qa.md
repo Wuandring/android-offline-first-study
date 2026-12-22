@@ -23,7 +23,7 @@ Mở ứng dụng và bảng theo dõi yêu cầu trên web cạnh nhau.
 <div class="insight">Trước khi thử, chờ đủ 5 công việc mẫu và kiểm tra Outbox đang trống</div>
 
 <!--
-Mở slide Đồng bộ trực tiếp, sao chép URL server rồi mở Android. Dán URL trong Cài đặt, kiểm tra kết nối và lưu. Dùng Sim Offline cho các ví dụ về Outbox và xung đột. Demo dừng tiến trình bằng adb cần máy ảo cục bộ.
+Mở slide Đồng bộ trực tiếp rồi bấm Mở Android. App tự kết nối với Render. Dùng Sim Offline cho các ví dụ về Outbox và xung đột. Demo dừng tiến trình bằng adb cần máy ảo cục bộ.
 -->
 
 ---
@@ -83,7 +83,7 @@ Dùng adb shell am kill com.nhom4.offlinefirst rồi kiểm tra bằng adb shell
 <LiveDemo />
 
 <!--
-Mở dashboard và dùng cùng URL trong Cài đặt của app Android. Kiểm tra kết nối, lưu và đồng bộ. Đợi 5 công việc mẫu và Outbox trống.
+Mở dashboard trước để Render khởi động. Bấm Mở Android rồi đợi 5 công việc mẫu và Outbox trống. Chỉ cần vào Cài đặt nếu muốn đổi server.
 -->
 
 ---

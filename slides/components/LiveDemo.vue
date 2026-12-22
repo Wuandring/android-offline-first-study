@@ -1,41 +1,29 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useIsSlideActive } from '@slidev/client'
 
 const visible = useIsSlideActive()
 const active = 'https://offline-first-nhom4.onrender.com/'
-const app = 'https://appetize.io/app/b_v44ywc54qujrzjtsppwxo4riva'
-const copied = ref(false)
-async function copyUrl() {
-  try {
-    await navigator.clipboard.writeText(active.value)
-    copied.value = true
-    setTimeout(() => copied.value = false, 2000)
-  } catch {
-    window.prompt('Sao chép URL vào cài đặt Android', active.value)
-  }
-}
+const app = 'https://appetize.io/app/b_tun5uyjmxa4gyb5mvlqqaml5om'
 </script>
 
 <template>
   <div class="demo" @click.stop @keydown.stop>
       <div class="bar">
         <a :href="active" target="_blank" rel="noopener noreferrer">{{ active }}</a>
-        <button @click="copyUrl">{{ copied ? 'Đã sao chép' : 'Sao chép URL' }}</button>
         <a class="android" :href="app" target="_blank" rel="noopener noreferrer">Mở Android ↗</a>
       </div>
       <div class="panel">
         <iframe v-if="visible" :src="active" title="Mock server và HTTP log" referrerpolicy="no-referrer"
           sandbox="allow-scripts allow-same-origin allow-modals" />
       </div>
-      <small>Dán URL vào Cài đặt trong app → Kiểm tra kết nối → Lưu &amp; Đồng bộ</small>
+      <small>Ứng dụng tự kết nối với Render • Chỉ mở Cài đặt khi muốn đổi server</small>
   </div>
 </template>
 
 <style scoped>
 .demo { font: 16px/1.4 Arial, sans-serif; }
 .bar { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
-button, a.android { background: var(--green); color: white; padding: 7px 14px; border-radius: 6px; }
+a.android { background: var(--green); color: white; padding: 7px 14px; border-radius: 6px; }
 a:first-child { flex: 1; color: var(--ink); user-select: text; }
 .panel { height: 286px; overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; }
 iframe { width: 133.333%; max-width: none; height: 133.333%; transform: scale(.75); transform-origin: 0 0; border: 0; }

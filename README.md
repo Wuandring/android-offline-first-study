@@ -32,7 +32,8 @@ npm start
 ```
 
 * Mở trình duyệt tại `http://localhost:3000` để xem dữ liệu trên server, live HTTP logs, giả lập lỗi mạng (`500`, `Flaky 50%`, `Delay 1.5s`) và bấm **"Sửa trên Server (Tạo Conflict)"**.
-* Android Emulator kết nối tới server qua `http://10.0.2.2:3000/`.
+* APK mới cài tự kết nối tới `https://offline-first-nhom4.onrender.com/`. Chỉ dùng dữ liệu mẫu vì đây là server demo dùng chung.
+* Để dùng server trên máy tính, vào **Cài đặt → Emulator → Lưu & Đồng bộ** trên máy ảo Android cục bộ (`http://10.0.2.2:3000/`). App ưu tiên URL đã lưu cho các lần mở sau.
 * Chạy test cho Mock Server:
 
 ```powershell
