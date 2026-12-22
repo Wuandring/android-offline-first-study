@@ -15,9 +15,6 @@ async function copyUrl() {
     window.prompt('Sao chép URL vào cài đặt Android', active.value)
   }
 }
-function openApp() {
-  window.open(app, '_blank', 'popup,width=490,height=850,resizable=yes,noopener')
-}
 </script>
 
 <template>
@@ -25,7 +22,7 @@ function openApp() {
       <div class="bar">
         <a :href="active" target="_blank" rel="noopener noreferrer">{{ active }}</a>
         <button @click="copyUrl">{{ copied ? 'Đã sao chép' : 'Sao chép URL' }}</button>
-        <button @click="openApp">Mở Android ↗</button>
+        <a class="android" :href="app" target="_blank" rel="noopener noreferrer">Mở Android ↗</a>
       </div>
       <div class="panel">
         <iframe v-if="visible" :src="active" title="Mock server và HTTP log" referrerpolicy="no-referrer"
@@ -38,8 +35,8 @@ function openApp() {
 <style scoped>
 .demo { font: 16px/1.4 Arial, sans-serif; }
 .bar { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
-button { background: var(--green); color: white; padding: 7px 14px; border-radius: 6px; }
-a { flex: 1; color: var(--ink); user-select: text; }
+button, a.android { background: var(--green); color: white; padding: 7px 14px; border-radius: 6px; }
+a:first-child { flex: 1; color: var(--ink); user-select: text; }
 .panel { height: 286px; overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; }
 iframe { width: 133.333%; max-width: none; height: 133.333%; transform: scale(.75); transform-origin: 0 0; border: 0; }
 small { display: block; margin-top: 8px; font-size: 15px; }
