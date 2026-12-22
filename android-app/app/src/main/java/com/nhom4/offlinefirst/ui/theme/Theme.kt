@@ -10,31 +10,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object BlueprintColors {
-    val Canvas = Color(0xFFF8FAFC)
+    val Canvas = Color(0xFFF5F6FC)
     val Surface = Color(0xFFFFFFFF)
-    val Border = Color(0xFFE2E8F0)
-    val Ink = Color(0xFF0F172A)
-    val Muted = Color(0xFF475569)
-    val Teal = Color(0xFF0F766E)
-    val TealSoft = Color(0xFFCCFBF1)
-    val SyncedGreen = Color(0xFF059669)
-    val SyncedGreenSoft = Color(0xFFD1FAE5)
-    val PendingAmber = Color(0xFFD97706)
-    val PendingAmberSoft = Color(0xFFFEF3C7)
-    val ConflictRed = Color(0xFFDC2626)
-    val ConflictRedSoft = Color(0xFFFEE2E2)
-    val OfflineBlue = Color(0xFF2563EB)
-    val OfflineBlueSoft = Color(0xFFDBEAFE)
+    val Border = Color(0xFFDFE3F1)
+    val Ink = Color(0xFF19213D)
+    val Muted = Color(0xFF576382)
+    val Indigo = Color(0xFF4F46D9)
+    val IndigoSoft = Color(0xFFEAE9FF)
+    val SyncedGreen = Color(0xFF04745B)
+    val SyncedGreenSoft = Color(0xFFDDF8EE)
+    val PendingAmber = Color(0xFF975005)
+    val PendingAmberSoft = Color(0xFFFFF1CF)
+    val ConflictRed = Color(0xFFBE244D)
+    val ConflictRedSoft = Color(0xFFFFE7EF)
+    val OfflineBlue = Color(0xFF465473)
+    val OfflineBlueSoft = Color(0xFFE3E8F3)
 }
 
 private val LightColors = lightColorScheme(
-    primary = BlueprintColors.Teal,
+    primary = BlueprintColors.Indigo,
     onPrimary = Color.White,
-    primaryContainer = BlueprintColors.TealSoft,
-    onPrimaryContainer = BlueprintColors.Teal,
+    primaryContainer = BlueprintColors.IndigoSoft,
+    onPrimaryContainer = BlueprintColors.Indigo,
     secondary = BlueprintColors.OfflineBlue,
-    secondaryContainer = BlueprintColors.TealSoft,
-    onSecondaryContainer = BlueprintColors.Teal,
+    secondaryContainer = BlueprintColors.IndigoSoft,
+    onSecondaryContainer = BlueprintColors.Indigo,
     background = BlueprintColors.Canvas,
     onBackground = BlueprintColors.Ink,
     surface = BlueprintColors.Surface,

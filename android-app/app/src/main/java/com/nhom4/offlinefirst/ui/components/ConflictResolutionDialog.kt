@@ -46,19 +46,19 @@ fun ConflictResolutionDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Dữ liệu trên thiết bị và Server đã thay đổi đồng thời. Chọn chiến lược hợp nhất:",
+                    text = "Hai bên cùng sửa công việc này. Bạn muốn giữ nội dung nào?",
                     style = MaterialTheme.typography.bodyMedium,
                     color = BlueprintColors.Muted,
                 )
                 VersionCompareBox(
-                    header = "Bản Local trên máy (base v${task.version})",
+                    header = "Bản trên máy (v${task.version})",
                     title = task.title,
                     description = task.description,
                     borderColor = BlueprintColors.PendingAmber,
                     bgColor = BlueprintColors.PendingAmberSoft,
                 )
                 VersionCompareBox(
-                    header = "Bản mới nhất trên Server (v${server.serverVersion})",
+                    header = "Bản trên server (v${server.serverVersion})",
                     title = server.serverTitle,
                     description = server.serverDescription,
                     borderColor = BlueprintColors.OfflineBlue,
@@ -68,7 +68,7 @@ fun ConflictResolutionDialog(
                 Button(
                     onClick = { onResolve(ConflictResolution.MERGE_BOTH) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = BlueprintColors.Teal),
+                    colors = ButtonDefaults.buttonColors(containerColor = BlueprintColors.Indigo),
                 ) {
                     Text("Gộp cả hai phiên bản (Merge)")
                 }
@@ -76,13 +76,13 @@ fun ConflictResolutionDialog(
                     onClick = { onResolve(ConflictResolution.KEEP_LOCAL) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Giữ bản Local (Ghi đè Server)")
+                    Text("Giữ bản trên máy")
                 }
                 OutlinedButton(
                     onClick = { onResolve(ConflictResolution.KEEP_SERVER) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Lấy bản Server (Bỏ sửa Local)")
+                    Text("Giữ bản trên server")
                 }
             }
         },

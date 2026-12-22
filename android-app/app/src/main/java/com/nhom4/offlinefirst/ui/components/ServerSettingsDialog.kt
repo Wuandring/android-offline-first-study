@@ -144,7 +144,7 @@ fun ServerSettingsDialog(
                         statusMessage = err.message ?: "URL không hợp lệ"
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = BlueprintColors.Teal),
+                colors = ButtonDefaults.buttonColors(containerColor = BlueprintColors.Indigo),
             ) {
                 Text("Lưu & Đồng bộ")
             }

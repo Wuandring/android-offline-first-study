@@ -1,5 +1,6 @@
 package com.nhom4.offlinefirst.ui.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -54,12 +55,12 @@ fun TaskItemCard(
     }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(18.dp),
         color = BlueprintColors.Surface,
         border = BorderStroke(1.dp, borderColor),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -81,9 +82,9 @@ fun TaskItemCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = task.description,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = BlueprintColors.Muted,
-                            maxLines = 3,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -98,7 +99,7 @@ fun TaskItemCard(
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = Icons.Default.DeleteOutline,
                         contentDescription = "Xóa",
                         tint = BlueprintColors.ConflictRed,
                         modifier = Modifier.size(18.dp),
@@ -113,6 +114,7 @@ fun TaskItemCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SyncStatusBadge(status = task.syncStatus)
+                Spacer(Modifier.weight(1f))
                 MetaPill(
                     text = "v${task.version}",
                     bg = Color(0xFFF1F5F9),
@@ -120,7 +122,7 @@ fun TaskItemCard(
                     isMono = true,
                 )
                 MetaPill(
-                    text = task.priority.labelVi,
+                    text = "Ưu tiên " + task.priority.labelVi.lowercase(),
                     bg = Color(0xFFF1F5F9),
                     fg = BlueprintColors.Muted,
                 )

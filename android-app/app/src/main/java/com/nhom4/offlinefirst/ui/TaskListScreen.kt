@@ -1,6 +1,15 @@
 package com.nhom4.offlinefirst.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,10 +21,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -24,7 +33,6 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
@@ -99,7 +107,7 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
                     Column {
                         Text("OfflineFirst Tasks", fontWeight = FontWeight.Bold)
                         Text(
-                            text = if (uiState.isOnline) "Online • SSOT Room" else "Offline • Lưu cục bộ",
+                            text = if (uiState.isOnline) "Online" else "Offline",
                             color = if (uiState.isOnline) BlueprintColors.SyncedGreen else BlueprintColors.OfflineBlue,
                             style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
                         )
@@ -110,7 +118,7 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
                         Icon(
                             imageVector = if (uiState.isSimulatedOffline) Icons.Default.WifiOff else Icons.Default.Wifi,
                             contentDescription = "Giả lập Offline",
-                            tint = if (uiState.isSimulatedOffline) BlueprintColors.ConflictRed else BlueprintColors.Teal,
+                            tint = if (uiState.isSimulatedOffline) BlueprintColors.ConflictRed else BlueprintColors.Indigo,
                         )
                     }
                     IconButton(onClick = { showServerDialog = true }) {
@@ -127,7 +135,7 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Đồng bộ ngay",
-                                tint = BlueprintColors.Teal,
+                                tint = BlueprintColors.Indigo,
                             )
                         }
                     }
@@ -137,7 +145,7 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showCreateDialog = true },
-                containerColor = BlueprintColors.Teal,
+                containerColor = BlueprintColors.Indigo,
                 contentColor = Color.White,
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Thêm tác vụ")
@@ -160,7 +168,18 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChange,
-                placeholder = { Text("Tìm kiếm tác vụ...", maxLines = 1) },
+                placeholder = { Text("Tìm công việc", maxLines = 1) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = Color.White,
+                ),
+                trailingIcon = {
+                    if (uiState.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                            Icon(Icons.Default.Close, contentDescription = "Xóa từ khóa")
+                        }
+                    }
+                },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
@@ -174,6 +193,12 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
                     FilterChip(
                         selected = uiState.selectedFilter == filter,
                         onClick = { viewModel.onFilterChange(filter) },
+                        shape = RoundedCornerShape(50),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = BlueprintColors.Indigo,
+                            selectedLabelColor = Color.White,
+                            containerColor = Color.White,
+                        ),
                         label = { Text(filter.labelVi) },
                     )
                 }
@@ -193,7 +218,13 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
                     )
                 }
             } else {
+                val listState = rememberLazyListState()
+                // Keep new or newly matched tasks visible after Room updates the list.
+                LaunchedEffect(uiState.tasks.firstOrNull()?.id, uiState.selectedFilter) {
+                    listState.scrollToItem(0)
+                }
                 LazyColumn(
+                    state = listState,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 88.dp),
                 ) {
@@ -254,71 +285,51 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
     }
 }
 
-private data class BannerInfo(
-    val bg: Color,
-    val fg: Color,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val message: String,
-    val clickableToSettings: Boolean = false,
-)
-
 @Composable
-private fun SyncBanner(
-    uiState: TaskListUiState,
-    onOpenServerSettings: () -> Unit,
-) {
+private fun SyncBanner(uiState: TaskListUiState, onOpenServerSettings: () -> Unit) {
     val summary = uiState.syncSummary
-    val bannerInfo = when {
-        !uiState.isOnline -> BannerInfo(
-            bg = BlueprintColors.OfflineBlueSoft,
-            fg = BlueprintColors.OfflineBlue,
-            icon = Icons.Default.CloudOff,
-            message = "Chế độ Offline: Mọi thay đổi được lưu Room & xếp hàng Outbox (${summary.pendingCount} chờ sync).",
-        )
-        summary.conflictCount > 0 -> BannerInfo(
-            bg = BlueprintColors.ConflictRedSoft,
-            fg = BlueprintColors.ConflictRed,
-            icon = Icons.Default.Warning,
-            message = "Có ${summary.conflictCount} tác vụ xung đột với Server. Vui lòng chọn bản giữ lại.",
-        )
-        !summary.lastError.isNullOrBlank() -> BannerInfo(
-            bg = BlueprintColors.ConflictRedSoft,
-            fg = BlueprintColors.ConflictRed,
-            icon = Icons.Default.Warning,
-            message = "Lỗi đồng bộ: ${summary.lastError}. Chạm để kiểm tra cấu hình Server.",
-            clickableToSettings = true,
-        )
-        summary.pendingCount > 0 -> BannerInfo(
-            bg = BlueprintColors.PendingAmberSoft,
-            fg = BlueprintColors.PendingAmber,
-            icon = Icons.Default.CloudUpload,
-            message = "Đang có ${summary.pendingCount} thao tác trong Outbox chờ WorkManager đồng bộ.",
-        )
-        else -> null
+    val offline = !uiState.isOnline
+    val error = !summary.lastError.isNullOrBlank()
+    val (status, accent) = when {
+        offline -> "Offline" to BlueprintColors.OfflineBlue
+        summary.conflictCount > 0 -> "${summary.conflictCount} xung đột" to BlueprintColors.ConflictRed
+        summary.isSyncing -> "Đang gửi" to BlueprintColors.Indigo
+        error -> "Lỗi đồng bộ" to BlueprintColors.ConflictRed
+        summary.pendingCount > 0 -> "Chờ gửi" to BlueprintColors.PendingAmber
+        summary.lastSyncedAt != null -> "Đã đồng bộ" to BlueprintColors.SyncedGreen
+        else -> "Chưa đồng bộ" to BlueprintColors.Muted
     }
-
-    if (bannerInfo != null) {
-        Surface(
-            onClick = if (bannerInfo.clickableToSettings) onOpenServerSettings else ({}),
-            enabled = bannerInfo.clickableToSettings,
-            shape = RoundedCornerShape(10.dp),
-            color = bannerInfo.bg,
-            border = BorderStroke(1.dp, bannerInfo.fg.copy(alpha = 0.35f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 10.dp),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(bannerInfo.icon, contentDescription = null, tint = bannerInfo.fg, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = bannerInfo.message,
-                    color = bannerInfo.fg,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                )
+    val tint by animateColorAsState(accent, label = "sync")
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = if (offline) BlueprintColors.OfflineBlueSoft else Color.White,
+        border = BorderStroke(1.dp, if (offline || error) tint else BlueprintColors.Border),
+    ) {
+        Column(Modifier.padding(vertical = 12.dp, horizontal = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                @Composable
+                fun Stage(name: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(icon, null, Modifier.background(color.copy(alpha = .10f), RoundedCornerShape(12.dp))
+                            .padding(7.dp).size(20.dp), tint = color)
+                        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(detail, color = color, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Stage("Room", "Trên máy", Icons.Default.Storage, BlueprintColors.Indigo)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp), tint = BlueprintColors.Muted)
+                Stage("Outbox", "${summary.pendingCount} chờ gửi", Icons.Default.CloudUpload,
+                    if (summary.pendingCount > 0) BlueprintColors.PendingAmber else BlueprintColors.Indigo)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp), tint = tint)
+                Stage("Server", status, if (offline) Icons.Default.CloudOff else Icons.Default.Cloud, tint)
+            }
+            if (error && !offline && summary.conflictCount == 0 && !summary.isSyncing) {
+                Surface(onClick = onOpenServerSettings, color = BlueprintColors.ConflictRedSoft,
+                    shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(summary.lastError.orEmpty(), Modifier.padding(8.dp), color = tint,
+                        style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                }
             }
         }
     }

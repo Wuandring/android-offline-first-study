@@ -10,8 +10,8 @@ const __dirname = path.dirname(__filename);
 const SEED_TASKS = [
   {
     id: 'task-seed-01',
-    title: 'Thiết kế kiến trúc Clean Architecture + SSOT',
-    description: 'Chốt sơ đồ UI -> Domain -> Data, dùng Room làm Single Source of Truth.',
+    title: 'Lưu việc vào Room',
+    description: 'Đọc cả khi mất mạng',
     priority: 'HIGH',
     isCompleted: true,
     version: 1,
@@ -20,8 +20,8 @@ const SEED_TASKS = [
   },
   {
     id: 'task-seed-02',
-    title: 'Cài đặt Outbox Pattern & Optimistic UI',
-    description: 'Ghi Room + OutboxOperation trong @Transaction để UI phản hồi tức thì khi mất mạng.',
+    title: 'Kiểm tra Outbox',
+    description: 'Gộp các lần chỉnh sửa',
     priority: 'HIGH',
     isCompleted: false,
     version: 1,
@@ -30,8 +30,8 @@ const SEED_TASKS = [
   },
   {
     id: 'task-seed-03',
-    title: 'Xử lý Conflict HTTP 409 với Optimistic Locking',
-    description: 'So sánh baseVersion và server version; hỗ trợ Keep Local, Keep Server và Merge.',
+    title: 'Xử lý lỗi 409',
+    description: 'Gộp hai bản chỉnh sửa',
     priority: 'HIGH',
     isCompleted: false,
     version: 1,
@@ -40,8 +40,8 @@ const SEED_TASKS = [
   },
   {
     id: 'task-seed-04',
-    title: 'Tối ưu Flow pipeline với debounce & WhileSubscribed(5000)',
-    description: 'Kết hợp NetworkMonitor callbackFlow, search query và filter trong ViewModel.',
+    title: 'Tìm kiếm với Flow',
+    description: 'Chờ 300 ms sau khi gõ',
     priority: 'MEDIUM',
     isCompleted: false,
     version: 1,
@@ -50,8 +50,8 @@ const SEED_TASKS = [
   },
   {
     id: 'task-seed-05',
-    title: 'Kiểm thử SyncWorker & Turbine Unit Test',
-    description: 'Viết unit test với StandardTestDispatcher, Room in-memory và TestListenableWorkerBuilder.',
+    title: 'Thử gửi lại',
+    description: 'Kiểm tra khi server lỗi',
     priority: 'LOW',
     isCompleted: false,
     version: 1,
