@@ -6,7 +6,7 @@ layout: section
 
 # Phần 1: Kiến trúc & SSOT
 
-<div class="question">Bạn đang ở tầng hầm, muốn xem và sửa danh sách việc cần làm</div><div class="byline">Tống Phúc Thiện · 24120141</div>
+<div class="byline">Tống Phúc Thiện · 24120141</div>
 
 <!--
 Thiện chuyển vào Phần 1: vì sao app di động không thể giả định lúc nào cũng có mạng ổn định, và kiến trúc Offline-First của Google giải quyết thế nào.

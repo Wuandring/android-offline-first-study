@@ -6,7 +6,7 @@ layout: section
 
 # Phần 2: Room, Outbox & Conflict
 
-<div class="question">Nếu hai người cùng sửa “Làm bài tập Android”, bản nào sẽ được giữ?</div><div class="byline">Phan Ngọc Thức · 24120228</div>
+<div class="byline">Phan Ngọc Thức · 24120228</div>
 
 <!--
 *Khoảng 20 giây*

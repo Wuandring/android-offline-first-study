@@ -6,7 +6,7 @@ layout: section
 
 # Phần 3: Coroutines & Flow
 
-<div class="question">Bạn vẫn có thể gõ tìm kiếm trong lúc ứng dụng đang gửi dữ liệu</div><div class="byline">Nguyễn Lê Minh Quân · 24120219</div>
+<div class="byline">Nguyễn Lê Minh Quân · 24120219</div>
 
 <!--
 Quân trình bày Phần 3: Structured Concurrency, xử lý ngoại lệ, Mutex, Flow operators và callbackFlow.

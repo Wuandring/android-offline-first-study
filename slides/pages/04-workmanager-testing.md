@@ -6,7 +6,7 @@ layout: section
 
 # Phần 4 · Đồng bộ nền và kiểm thử bất đồng bộ
 
-<div class="question">Bạn thêm việc trong lúc mất mạng rồi về màn hình chính</div><div class="byline">Bùi Phương Nam · 24120502</div>
+<div class="byline">Bùi Phương Nam · 24120502</div>
 
 <!--
 Nếu người dùng vừa lưu một tác vụ khi mất mạng rồi thoát ứng dụng, ai sẽ gửi tác vụ đó lên server? Theo dõi một lệnh CREATE từ lúc ghi Room đến khi nhận được phản hồi.

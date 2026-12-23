@@ -6,7 +6,7 @@ layout: section
 
 # Phần 5: Kịch bản Live Demo & Q&A Phản biện
 
-<div class="question">Cùng xem một công việc đi từ điện thoại đến server như thế nào</div><div class="byline">Cả nhóm · 5 tình huống</div>
+<div class="byline">Cả nhóm · 5 tình huống</div>
 
 <!--
 Mở ứng dụng và bảng theo dõi yêu cầu trên web cạnh nhau.
