@@ -374,34 +374,6 @@ Thứ ba là MERGE_BOTH, tức là gộp nội dung của cả hai phiên bản.
 Với hai lựa chọn cuối, ứng dụng sẽ cập nhật lại phiên bản dữ liệu và tạo một lệnh đồng bộ mới để gửi lên server.
 
 Như vậy, người dùng có thể chủ động lựa chọn cách xử lý phù hợp với nhu cầu của mình.
--->
-
----
-
-<div class="folio"><b>Android Offline-First</b><span>Room và Outbox</span><i>{{ $page }} / {{ $nav.total }}</i></div>
-
-# Mở rộng: Paging 3 + `RemoteMediator`
-
-<div class="pathway"><strong>Cuộn xuống</strong><span>→</span><strong>Tải trang tiếp theo</strong><span>→</span><strong>Lưu vào Room</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Ứng dụng hiện tại</h2><p>Danh sách nhỏ nên Room và Flow đã đủ để cập nhật màn hình</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi cần phân trang</h2><p>Paging 3 dùng RemoteMediator để tải thêm dữ liệu và lưu vị trí đọc tiếp</p></div></div>
-
-<div class="insight">Dù tải từng trang, giao diện vẫn đọc dữ liệu từ Room</div>
-
-<!--
-*Khoảng 40 giây*
-
-Cuối cùng là hướng mở rộng khi ứng dụng có số lượng dữ liệu lớn.
-
-Với ứng dụng quản lý công việc của nhóm em hiện tại, số lượng dữ liệu tương đối nhỏ nên sử dụng Room kết hợp với Flow là đủ.
-
-Tuy nhiên, nếu chúng ta xây dựng một ứng dụng như Facebook hoặc Shopee với hàng chục nghìn bài viết hay sản phẩm, việc tải toàn bộ dữ liệu cùng lúc sẽ tốn bộ nhớ và làm ứng dụng chậm đi.
-
-Trong trường hợp đó, chúng ta có thể sử dụng Paging 3 để chia dữ liệu thành từng trang. Khi người dùng cuộn xuống, ứng dụng mới tải thêm dữ liệu cần thiết.
-
-*Chỉ vào sơ đồ phía trên.*
-
-RemoteMediator sẽ đóng vai trò trung gian, lấy dữ liệu từ server về và lưu vào Room. Giao diện vẫn tiếp tục đọc dữ liệu từ Room.
-
-Nhờ vậy, dù có mở rộng sang phân trang thì kiến trúc Single Source of Truth mà bạn Thiện đã trình bày ở phần đầu vẫn được giữ nguyên.
 
 *Kết thúc và chuyển cho Quân.*
 
