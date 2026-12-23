@@ -18,13 +18,14 @@ Thiện chuyển vào Phần 1: vì sao app di động không thể giả địn
 
 # Offline-First vs Online-First & Cache-First
 
-| Cách thiết kế|Xem việc đã tải|Thêm việc khi mất mạng |
-| :---|:---|:--- |
-| Luôn gọi server|Phải chờ kết nối|Phải chờ kết nối |
-| Chỉ lưu bản sao để đọc|Xem được bản cũ|Phải chờ kết nối |
-| **Offline-First của nhóm**|Đọc từ điện thoại|Lưu ngay trên máy |
+| Tiêu chí | Online-First | Cache-First | Offline-First |
+| :--- | :--- | :--- | :--- |
+| **Nguồn UI** | API | API → Cache | **100% Room DB** |
+| **Đọc offline** | Lỗi | Xem bản cũ | **Đầy đủ** |
+| **Ghi offline** | Chặn | Không hỗ trợ | **Optimistic + Outbox** |
+| **Nhất quán** | Strong | Stale cache | **Eventual** |
 
-<div class="insight">Bạn có thể tiếp tục làm việc dù dữ liệu trên máy và server tạm thời khác nhau</div>
+<div class="insight">Đánh đổi <strong>Eventual Consistency</strong> lấy <strong>UI tức thì</strong> &amp; <strong>không mất dữ liệu</strong></div>
 
 <!--
 Lời nói mẫu (~50s):
@@ -39,9 +40,9 @@ Offline-First đọc 100% từ Room DB, cho phép tạo/sửa/xóa offline rồi
 
 # Kiến trúc MAD phân tầng
 
-<div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Giao diện</h2><p>Bạn nhập “Làm bài tập Android” rồi bấm Lưu</p></div><div class="unit"><div class="eyebrow">02</div><h2>Xử lý yêu cầu</h2><p>ViewModel gọi hàm thêm công việc trong ứng dụng</p></div><div class="unit"><div class="eyebrow">03</div><h2>Lưu dữ liệu</h2><p>Repository lưu vào Room và lên lịch gửi đến server</p></div></div>
+<img src="./mad-architecture.svg" alt="Compose UI → ViewModel → Domain → Repository. Repository ghi vào Room và lên lịch qua WorkManager. SyncEngine đồng bộ hai chiều với Room và REST API." style="width:100%;height:auto">
 
-<div class="insight">Mỗi phần phụ trách một việc nên nhóm có thể kiểm thử từng phần riêng</div>
+<div class="insight">UI Layer → <strong>Domain Layer</strong> (thuần Kotlin) ← Data Layer</div>
 
 <!--
 Lời nói mẫu (~45s):
@@ -57,9 +58,12 @@ Chỉ từ trái sang phải trên sơ đồ:
 
 # Single Source of Truth (SSOT)
 
-<div class="pathway"><strong>Server</strong><span>→</span><strong>Room trên máy</strong><span>→</span><strong>Giao diện</strong></div><div class="columns"><div class="unit"><div class="eyebrow">01</div><h2>Khi mở ứng dụng</h2><p>Màn hình đọc danh sách đã lưu trong Room</p></div><div class="unit"><div class="eyebrow">02</div><h2>Khi có dữ liệu mới</h2><p>Ứng dụng cập nhật Room, rồi Flow báo cho màn hình vẽ lại</p></div></div>
+<div class="columns">
+  <div class="unit"><div class="eyebrow">01</div><h2>Dual Source (dễ lỗi)</h2><ul><li>UI hiển thị thẳng từ API</li><li>Song song lưu bản khác ở DB</li><li>Lệch dữ liệu khi sửa offline</li></ul></div>
+  <div class="unit"><div class="eyebrow">02</div><h2>SSOT (Room)</h2><ul><li>UI chỉ nghe Flow từ Room</li><li>API ghi vào Room, không đẩy lên UI</li><li>Đồng nhất toàn ứng dụng</li></ul></div>
+</div>
 
-<div class="insight">Room là nguồn dữ liệu duy nhất cho giao diện, còn gọi là Single Source of Truth (SSOT)</div>
+<div class="insight"><strong>Network</strong> là nguồn đồng bộ • <strong>Room</strong> là nguồn hiển thị</div>
 
 <!--
 Lời nói mẫu (~45s):
@@ -74,21 +78,19 @@ Câu chốt: Network là nguồn đồng bộ, Room mới là nguồn hiển th�
 
 # UDF & Modeling UI State
 
-<div class="sample"><div class="explain"><h2>Trạng thái màn hình</h2><p>Danh sách, từ khóa và tình trạng mạng quyết định nội dung hiển thị</p><h2>Thông báo một lần</h2><p>Ứng dụng gửi thông báo “Đã lưu” qua Channel để tránh hiện lại khi xoay máy</p></div>
-<div class="source">
+<div class="sample" style="grid-template-columns: 31% 1fr">
+<div class="explain">
+  <h2>1 — Immutable UiState</h2><p>1 data class duy nhất cho cả màn hình</p>
+  <h2>2 — One-off Events (Channel)</h2><p>Tách Snackbar tránh lặp khi xoay máy</p>
+  <h2>3 — Ngữ nghĩa rõ</h2><p>Offline • Pending • Conflict</p>
+</div>
+<div class="source" style="--slidev-code-font-size: 14px; --slidev-code-line-height: 1.4">
 <div class="eyebrow">TaskListUiState.kt<span>Kotlin</span></div>
 
-```kotlin {2-3}
-val tasks: List<Task> = emptyList()
-val searchQuery: String = ""
-val isOnline: Boolean = true
-val isLoading: Boolean = true
-```
+<<< @/snippets/TaskListUiState.kt#ui-state-udf {1|11-13}
 
 </div>
 </div>
-
-<div class="insight">Dữ liệu đi xuống giao diện → thao tác của bạn quay về ViewModel (UDF)</div>
 
 <!--
 Lời nói mẫu (~50s):
@@ -103,14 +105,19 @@ Riêng sự kiện hiện 1 lần (Snackbar) tách qua Channel + receiveAsFlow()
 
 # Process Death & `SavedStateHandle`
 
-| Tình huống|Điều gì xảy ra? |
-| :---|:--- |
-| Xoay màn hình|ViewModel thường vẫn giữ danh sách đang xem |
-| Android dừng tiến trình|Dữ liệu chỉ nằm trong bộ nhớ sẽ mất |
-| Quay lại màn hình cũ|Ứng dụng đọc lại công việc từ Room |
-| Khôi phục ô tìm kiếm|SavedStateHandle có thể trả lại từ khóa khi Android khôi phục màn hình |
+<div class="columns">
+  <div class="unit"><h2>Xoay màn hình</h2><p>ViewModel <strong>còn sống</strong> → giữ nguyên RAM</p></div>
+  <div class="unit"><h2>Process Death (thiếu RAM)</h2><p>ViewModel <strong>bị hủy sạch</strong></p></div>
+</div>
 
-<div class="insight">Công việc cần được lưu lâu dài, còn từ khóa chỉ cần cho lần xem đang dở</div>
+<div class="source" style="--slidev-code-font-size: 15px">
+<div class="eyebrow">TaskListViewModel.kt<span>Kotlin</span></div>
+
+<<< @/snippets/TaskListViewModel.kt#saved-state-handle {1|2}
+
+</div>
+
+<div class="insight"><strong>Room DB</strong> giữ dữ liệu lớn • <strong>SavedStateHandle</strong> giữ query / filter nhẹ</div>
 
 <!--
 Lời nói mẫu (~50s) + chuyển phần:
